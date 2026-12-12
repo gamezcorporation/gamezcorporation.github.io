@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://gamezcorporation.github.io/sitemap.xml
+Sitemap: https://chekash.com/sitemap.xml
