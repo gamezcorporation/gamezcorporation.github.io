@@ -1,23 +1,23 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chekash: escáner de precios, compras en equipo y factura con IA</title>
 <meta name="description" content="Apunta la cámara al precio y suma tu compra en dólares, euros y bolívares con la tasa del BCV o USDT. Compra en equipo con hasta 3 teléfonos en vivo y compara la factura del súper con IA. Gratis en Google Play para Android.">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F6F7">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0A0C0B">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#080D0A">
+<meta name="color-scheme" content="dark">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="outfit-bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="outfit-regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" as="image" href="assets/hero-emerald-silk.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap">
 <link rel="canonical" href="https://chekash.com/">
-<link rel="stylesheet" href="chekash.css?v=20261212">
+<link rel="stylesheet" href="chekash.css?v=20261213-v9b">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Chekash">
 <meta property="og:locale" content="es_VE">
@@ -37,7 +37,7 @@
 </head>
 <body>
 
-<!-- SPRITE DE ICONOS GEOMÉTRICOS v8 (exactos a Glyphs.kt) -->
+<!-- SPRITE DE ICONOS GEOMÉTRICOS (exactos a Glyphs.kt + requeridos por calculadora.js) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="lg" x1="0" y1="0" x2="260" y2="260" gradientUnits="userSpaceOnUse">
@@ -54,10 +54,7 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.2 4.6v14.8a.9.9 0 001.4.8l11.8-7.4a.9.9 0 000-1.6L8.6 3.8a.9.9 0 00-1.4.8z" fill="currentColor" stroke="none"/></symbol>
-  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></symbol>
-  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.8 14.5A8 8 0 019.5 4.2a8.2 8.2 0 1010.3 10.3z"/></symbol>
   <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8.2" r="3"/><path d="M3.4 19.4c.5-3.2 2.7-4.8 5.6-4.8s5.1 1.6 5.6 4.8"/><circle cx="16.4" cy="9.2" r="2.3"/><path d="M16.4 14.8c2.2 0 3.8 1.2 4.2 3.8"/></symbol>
-  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.4"/><path d="M4.8 19.6c.7-3.6 3.4-5.4 7.2-5.4s6.5 1.8 7.2 5.4"/></symbol>
   <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3.2 4.8h2.6l2.3 10.2a1.4 1.4 0 001.4 1.1h8.4a1.4 1.4 0 001.3-1l1.5-6.6H6.6"/><circle cx="9.6" cy="19.6" r="1.4" fill="currentColor" stroke="none"/><circle cx="17.2" cy="19.6" r="1.4" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6.5h4.5M13.5 6.5H20M4 12h10.5M19.5 12H20M4 17.5h6.5M15.5 17.5H20"/><circle cx="11" cy="6.5" r="2.3"/><circle cx="17" cy="12" r="2.3"/><circle cx="13" cy="17.5" r="2.3"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.4 3L5.6 13.4h5.6L10.4 21l8-10.6h-5.6L13.4 3z" fill="currentColor" stroke="none"/></symbol>
@@ -67,115 +64,122 @@
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 5.2H6.6A2.2 2.2 0 004.4 7.4v10a2.2 2.2 0 002.2 2.2h10a2.2 2.2 0 002.2-2.2V13"/><path d="M17.2 4.4a1.8 1.8 0 012.5 2.5L12 14.6l-3.2.8.8-3.2 7.6-7.8z"/></symbol>
   <symbol id="i-backspace" viewBox="0 0 24 24"><path d="M9.4 6.2h9.4a1.8 1.8 0 011.8 1.8v8a1.8 1.8 0 01-1.8 1.8H9.4L4 12l5.4-5.8z"/><path d="M12.4 9.8l4.4 4.4M16.8 9.8l-4.4 4.4"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 9.2A2.4 2.4 0 016.4 6.8h1.8l1.2-2a1.4 1.4 0 011.2-.7h2.8a1.4 1.4 0 011.2.7l1.2 2h1.8A2.4 2.4 0 0120 9.2v8.4a2.4 2.4 0 01-2.4 2.4H6.4A2.4 2.4 0 014 17.6V9.2z"/><circle cx="12" cy="13.2" r="3.4"/></symbol>
-  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.2l1.9 5 5 1.8-5 1.8-1.9 5-1.9-5-5-1.8 5-1.8 1.9-5zM18.6 15.8l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.4l7.4 2.8v5.3c0 4.5-3 8.1-7.4 9.5-4.4-1.4-7.4-5-7.4-9.5V6.2L12 3.4z"/><path d="M8.8 12.2l2.2 2.3 4.4-4.6"/></symbol>
-  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8L12 3.6z"/></symbol>
-  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4.6 11.4V5.8A1.6 1.6 0 016.2 4.2h5.6a1.8 1.8 0 011.3.5l6.4 6.4a1.8 1.8 0 010 2.6l-5.8 5.8a1.8 1.8 0 01-2.6 0l-6.4-6.4a1.8 1.8 0 01-.5-1.3z"/><circle cx="8.8" cy="8.8" r="1.2" fill="currentColor" stroke="none"/></symbol>
-  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.2 9.4A7.6 7.6 0 006.2 7.2M4.8 14.6a7.6 7.6 0 0013 2.2"/><path d="M16.2 9.6h3.4V6.2M7.8 14.4H4.4v3.4"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 6.4A2.4 2.4 0 017.4 4h9.2A2.4 2.4 0 0119 6.4v7.2a2.4 2.4 0 01-2.4 2.4H10l-4.2 3.4V16A2.4 2.4 0 015 13.6V6.4z"/><circle cx="9.2" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r="1" fill="currentColor" stroke="none"/></symbol>
-  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4.4v15.2M7.2 19.6h9.6M5 7.8h14"/><path d="M5 7.8l-2 5.4h4L5 7.8zM19 7.8l-2 5.4h4l-2-5.4z"/></symbol>
-  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 16.6l5.4-5.4 3.6 3.6 6.8-6.8M15 8h4.8v4.8"/></symbol>
-  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.2v10.6M8 11.2l4 4 4-4M4.8 16.8v1.6A1.6 1.6 0 006.4 20h11.2a1.6 1.6 0 001.6-1.6v-1.6"/></symbol>
-  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.4 4.4A1.6 1.6 0 018 2.8h5.6l4.8 4.8v11.6a1.6 1.6 0 01-1.6 1.6H8a1.6 1.6 0 01-1.6-1.6V4.4z"/><path d="M13.4 3v4.8h4.8M9.4 12.2h5.2M9.4 15.8h5.2"/></symbol>
-  <symbol id="i-micoff" viewBox="0 0 24 24"><path d="M9.4 9.4V6.2a2.6 2.6 0 015.2 0v3.2M5.8 11.4a6.2 6.2 0 009.4 5.3M12 17.6v3M3.6 3.6l16.8 16.8"/></symbol>
-  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.6 7.2h14.8M9.2 7.2V5a1.2 1.2 0 011.2-1.2h3.2A1.2 1.2 0 0114.8 5v2.2M6.8 7.2l1 12a1.6 1.6 0 001.6 1.4h5.2a1.6 1.6 0 001.6-1.4l1-12M10.2 11v5.6M13.8 11v5.6"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.4" y="10.4" width="13.2" height="9.4" rx="2.4"/><path d="M8.4 10.4V8a3.6 3.6 0 017.2 0v2.4"/></symbol>
   <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3.8 8.6l4.1 3.4L12 5.2l4.1 6.8 4.1-3.4-1.6 8.8H5.4L3.8 8.6z" fill="currentColor" stroke="none"/><path d="M5.8 19.8h12.4" stroke-width="2.2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 6.4A2.4 2.4 0 017.4 4h9.2A2.4 2.4 0 0119 6.4v7.2a2.4 2.4 0 01-2.4 2.4H10l-4.2 3.4V16A2.4 2.4 0 015 13.6V6.4z"/><circle cx="9.2" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.2v10.6M8 11.2l4 4 4-4M4.8 16.8v1.6A1.6 1.6 0 006.4 20h11.2a1.6 1.6 0 001.6-1.6v-1.6"/></symbol>
 </svg>
 
 <a class="skip" href="#contenido">Saltar al contenido</a>
 
-<!-- NAVBAR FLOTANTE -->
-<header class="site-nav">
-  <div class="nav-in" data-open="false">
+<!-- ==================== BARRA SUPERIOR EDITORIAL (SIN PÍLDORA NI BLUR) ==================== -->
+<header class="topbar">
+  <div class="wrap topbar-in" data-open="false">
     <a class="brand" href="#" aria-label="Chekash, inicio">
       <svg aria-hidden="true"><use href="#logo"/></svg>
       <span class="wordmark">chekash<i>.</i></span>
     </a>
+
     <nav class="nav-links" aria-label="Navegación principal">
-      <a href="#equipo">En equipo<b>Nuevo</b></a>
+      <a href="#escaner">Escáner</a>
+      <a href="#equipo">En equipo</a>
       <a href="#factura">Factura IA</a>
-      <a href="#funciones">Funciones</a>
       <a href="#calculadora">Calculadora</a>
       <a href="#planes">Planes</a>
       <a href="#preguntas">Preguntas</a>
     </nav>
+
     <div class="nav-actions">
-      <button class="theme-btn" type="button" data-theme-toggle aria-label="Cambiar a modo oscuro">
-        <svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg>
-        <svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg>
-      </button>
-      <a class="btn btn-marker btn-sm nav-cta" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">Descargar</a>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel" aria-label="Abrir menú">
+      <a class="btn btn-lime btn-sm nav-cta" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">Descargar</a>
+      <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel" aria-label="Abrir menú">
         <svg class="i i-menu" aria-hidden="true"><use href="#i-menu"/></svg>
         <svg class="i i-x" aria-hidden="true"><use href="#i-x"/></svg>
       </button>
     </div>
   </div>
+
   <div class="nav-panel" id="nav-panel" inert>
-    <a href="#equipo">Compras en equipo<b>Nuevo</b></a>
-    <a href="#factura">Factura con IA</a>
-    <a href="#funciones">Funciones</a>
-    <a href="#calculadora">Calculadora en vivo</a>
-    <a href="#planes">Planes</a>
-    <a href="#preguntas">Preguntas frecuentes</a>
-    <a class="btn btn-marker btn-lg btn-block" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">Descargar en Google Play</a>
+    <div class="wrap nav-panel-in">
+      <a href="#escaner">Escáner de precios</a>
+      <a href="#equipo">Compras en equipo</a>
+      <a href="#factura">Factura con IA</a>
+      <a href="#calculadora">Calculadora en vivo</a>
+      <a href="#planes">Planes</a>
+      <a href="#preguntas">Preguntas frecuentes</a>
+      <a class="btn btn-lime btn-lg btn-block" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">Descargar en Google Play</a>
+    </div>
   </div>
 </header>
 
 <main id="contenido">
 
-<!-- ==================== HERO ==================== -->
-<section class="hero">
+<!-- ==================== BAND 1: HERO EDITORIAL ASIMÉTRICO (--paper) ==================== -->
+<section class="band band-paper hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <a class="hero-pill" href="#equipo">
-        <b>Nuevo</b>
-        <span>Compras en equipo hasta 3 teléfonos y Factura con IA</span>
-        <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg>
-      </a>
+      <p class="kicker mono">ANDROID · VENEZUELA · BCV · EURO · USDT</p>
 
-      <h1>Apunta al precio.<br><em>Sabe cuánto pagas.</em></h1>
+      <h1>Sabes cuánto pagas antes de llegar a la <em>caja.</em></h1>
 
-      <p class="lead">Chekash lee la etiqueta con la cámara y suma tu compra en dólares, euros y bolívares con la tasa del BCV o USDT. Con Premium, compra en equipo en vivo y compara la factura del súper con IA.</p>
+      <p class="lead">Apunta la cámara al precio en el anaquel o en la balanza. Chekash suma tu compra al instante en dólares, euros y bolívares — solo, en equipo con hasta 3 teléfonos o comparando tu factura al final.</p>
 
-      <div class="hero-cta-row" data-hero-cta>
-        <a class="play-btn" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">
+      <div class="hero-actions" data-hero-cta>
+        <a class="btn btn-lime btn-xl" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">
           <svg class="i i-fill" aria-hidden="true"><use href="#i-play"/></svg>
-          <span><small>Disponible en</small><b>Google Play</b></span>
+          <span>Descargar gratis en Google Play</span>
         </a>
-        <a class="btn btn-outline btn-lg not-ios" href="#calculadora">Probar calculadora</a>
-        <button class="btn btn-outline btn-lg ios-only" type="button" data-share>Compartir enlace</button>
+        <a class="text-link not-ios" href="#calculadora">
+          <span>Probar calculadora</span>
+          <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </a>
+        <button class="text-link ios-only" type="button" data-share>
+          <span>Compartir enlace</span>
+          <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
       </div>
 
-      <a class="hero-qr-card" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dqr" aria-label="Abrir Chekash en Google Play">
-        <span class="qr-box" aria-hidden="true">
-          <svg viewBox="0 0 41 41"><path stroke="#0a0c0b" d="M0 0.5h7m3 0h2m3 0h1m3 0h5m1 0h2m1 0h1m2 0h2m1 0h7m-41 1h1m5 0h1m2 0h1m1 0h4m1 0h1m1 0h1m1 0h3m2 0h3m1 0h2m3 0h1m5 0h1m-41 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m6 0h4m3 0h1m3 0h3m1 0h1m1 0h3m1 0h1m-41 1h1m1 0h3m1 0h1m1 0h4m1 0h1m2 0h2m1 0h1m2 0h1m2 0h3m1 0h2m3 0h1m1 0h3m1 0h1m-41 1h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h4m1 0h3m1 0h2m3 0h1m2 0h2m1 0h1m1 0h3m1 0h1m-41 1h1m5 0h1m1 0h3m3 0h1m2 0h1m3 0h2m1 0h5m1 0h1m1 0h1m1 0h1m5 0h1m-41 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-33 1h3m1 0h3m1 0h1m2 0h4m3 0h2m2 0h3m-33 1h1m1 0h5m3 0h1m4 0h3m1 0h1m4 0h3m2 0h1m1 0h2m1 0h5m-39 1h2m1 0h1m1 0h1m2 0h1m2 0h2m1 0h2m3 0h1m3 0h1m1 0h1m2 0h1m1 0h7m1 0h3m-41 1h2m4 0h1m3 0h2m1 0h2m2 0h2m1 0h3m1 0h1m1 0h2m4 0h1m6 0h1m-40 1h2m3 0h1m2 0h3m5 0h1m3 0h3m5 0h1m1 0h3m1 0h2m1 0h1m-38 1h1m1 0h3m1 0h3m1 0h1m1 0h4m1 0h1m1 0h2m1 0h2m1 0h2m1 0h2m1 0h2m2 0h1m1 0h2m-38 1h3m3 0h4m1 0h1m2 0h1m2 0h4m1 0h1m2 0h3m1 0h2m1 0h4m2 0h2m-41 1h1m1 0h1m2 0h2m3 0h1m1 0h2m1 0h2m4 0h2m2 0h1m1 0h4m1 0h2m1 0h2m1 0h1m-38 1h4m4 0h1m1 0h2m7 0h2m2 0h1m2 0h2m1 0h1m1 0h1m1 0h1m1 0h2m2 0h1m-38 1h1m1 0h5m4 0h2m1 0h1m4 0h2m1 0h2m1 0h2m3 0h1m1 0h1m2 0h3m-41 1h1m1 0h3m3 0h3m1 0h2m1 0h1m3 0h2m2 0h1m1 0h1m2 0h1m1 0h2m2 0h3m3 0h1m-41 1h2m1 0h1m2 0h1m2 0h1m2 0h1m1 0h1m2 0h2m1 0h3m3 0h4m3 0h1m2 0h2m-36 1h1m1 0h2m2 0h4m1 0h1m1 0h1m2 0h2m1 0h2m3 0h3m1 0h1m2 0h1m2 0h2m2 0h1m-40 1h1m1 0h2m1 0h2m2 0h1m2 0h2m1 0h1m1 0h1m4 0h5m1 0h1m5 0h1m1 0h2m1 0h1m-40 1h1m1 0h1m6 0h1m1 0h1m3 0h1m1 0h2m3 0h1m1 0h1m2 0h2m1 0h1m2 0h4m1 0h2m-41 1h1m3 0h3m1 0h1m2 0h3m2 0h3m1 0h1m1 0h1m2 0h4m3 0h2m2 0h2m-38 1h1m2 0h1m1 0h1m1 0h3m2 0h1m3 0h1m3 0h2m2 0h1m1 0h2m2 0h2m3 0h2m-35 1h2m1 0h3m1 0h1m2 0h4m1 0h1m1 0h1m2 0h6m1 0h1m7 0h4m-41 1h2m1 0h1m3 0h1m1 0h2m1 0h1m1 0h4m1 0h3m1 0h1m6 0h2m2 0h1m1 0h2m1 0h2m-41 1h2m2 0h1m1 0h2m1 0h3m4 0h1m1 0h1m1 0h1m4 0h1m1 0h2m3 0h1m3 0h1m-37 1h1m1 0h2m5 0h1m1 0h1m1 0h2m1 0h1m1 0h6m2 0h2m3 0h2m4 0h1m2 0h1m-40 1h3m2 0h1m2 0h2m1 0h1m1 0h1m1 0h2m1 0h1m2 0h1m1 0h2m3 0h1m1 0h1m5 0h3m-40 1h2m5 0h1m2 0h2m2 0h3m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m2 0h1m1 0h5m1 0h2m-41 1h1m3 0h1m1 0h1m2 0h10m1 0h3m1 0h1m1 0h2m5 0h3m1 0h1m-38 1h1m3 0h2m2 0h4m1 0h3m2 0h2m1 0h2m3 0h3m2 0h1m1 0h3m-36 1h1m1 0h2m2 0h2m1 0h2m1 0h4m1 0h1m2 0h3m2 0h3m1 0h1m2 0h5m1 0h1m-31 1h2m1 0h1m1 0h1m2 0h1m1 0h7m1 0h1m1 0h1m1 0h3m3 0h1m2 0h2m-41 1h7m2 0h2m2 0h2m3 0h1m1 0h3m1 0h1m1 0h2m3 0h2m1 0h1m1 0h3m-39 1h1m5 0h1m1 0h3m2 0h3m2 0h7m1 0h1m1 0h1m2 0h2m3 0h2m1 0h1m-40 1h1m1 0h3m1 0h1m1 0h2m1 0h2m2 0h2m1 0h2m4 0h4m1 0h1m2 0h5m1 0h1m-39 1h1m1 0h3m1 0h1m1 0h1m1 0h1m3 0h3m1 0h6m1 0h1m2 0h1m4 0h1m1 0h1m3 0h2m-41 1h1m1 0h3m1 0h1m1 0h3m1 0h2m6 0h1m4 0h3m2 0h1m2 0h6m-39 1h1m5 0h1m3 0h1m2 0h1m1 0h1m2 0h6m2 0h3m2 0h3m2 0h2m1 0h1m-40 1h7m1 0h1m1 0h1m2 0h2m3 0h2m2 0h8m1 0h1m1 0h1m1 0h2"/></svg>
-        </span>
-        <div>
-          <strong>Escanea el QR con tu Android</strong>
-          <span>Gratis para empezar · Solo Android</span>
-        </div>
-      </a>
+      <div class="hero-qr-strip">
+        <a class="qr-link" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dqr" aria-label="Abrir Chekash en Google Play">
+          <span class="qr-frame" aria-hidden="true">
+            <svg viewBox="0 0 41 41"><path stroke="#0a0c0b" d="M0 0.5h7m3 0h2m3 0h1m3 0h5m1 0h2m1 0h1m2 0h2m1 0h7m-41 1h1m5 0h1m2 0h1m1 0h4m1 0h1m1 0h1m1 0h3m2 0h3m1 0h2m3 0h1m5 0h1m-41 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m6 0h4m3 0h1m3 0h3m1 0h1m1 0h3m1 0h1m-41 1h1m1 0h3m1 0h1m1 0h4m1 0h1m2 0h2m1 0h1m2 0h1m2 0h3m1 0h2m3 0h1m1 0h3m1 0h1m-41 1h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h4m1 0h3m1 0h2m3 0h1m2 0h2m1 0h1m1 0h3m1 0h1m-41 1h1m5 0h1m1 0h3m3 0h1m2 0h1m3 0h2m1 0h5m1 0h1m1 0h1m1 0h1m5 0h1m-41 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-33 1h3m1 0h3m1 0h1m2 0h4m3 0h2m2 0h3m-33 1h1m1 0h5m3 0h1m4 0h3m1 0h1m4 0h3m2 0h1m1 0h2m1 0h5m-39 1h2m1 0h1m1 0h1m2 0h1m2 0h2m1 0h2m3 0h1m3 0h1m1 0h1m2 0h1m1 0h7m1 0h3m-41 1h2m4 0h1m3 0h2m1 0h2m2 0h2m1 0h3m1 0h1m1 0h2m4 0h1m6 0h1m-40 1h2m3 0h1m2 0h3m5 0h1m3 0h3m5 0h1m1 0h3m1 0h2m1 0h1m-38 1h1m1 0h3m1 0h3m1 0h1m1 0h4m1 0h1m1 0h2m1 0h2m1 0h2m1 0h2m1 0h2m2 0h1m1 0h2m-38 1h3m3 0h4m1 0h1m2 0h1m2 0h4m1 0h1m2 0h3m1 0h2m1 0h4m2 0h2m-41 1h1m1 0h1m2 0h2m3 0h1m1 0h2m1 0h2m4 0h2m2 0h1m1 0h4m1 0h2m1 0h2m1 0h1m-38 1h4m4 0h1m1 0h2m7 0h2m2 0h1m2 0h2m1 0h1m1 0h1m1 0h1m1 0h2m2 0h1m-38 1h1m1 0h5m4 0h2m1 0h1m4 0h2m1 0h2m1 0h2m3 0h1m1 0h1m2 0h3m-41 1h1m1 0h3m3 0h3m1 0h2m1 0h1m3 0h2m2 0h1m1 0h1m2 0h1m1 0h2m2 0h3m3 0h1m-41 1h2m1 0h1m2 0h1m2 0h1m2 0h1m1 0h1m2 0h2m1 0h3m3 0h4m3 0h1m2 0h2m-36 1h1m1 0h2m2 0h4m1 0h1m1 0h1m2 0h2m1 0h2m3 0h3m1 0h1m2 0h1m2 0h2m2 0h1m-40 1h1m1 0h2m1 0h2m2 0h1m2 0h2m1 0h1m1 0h1m4 0h5m1 0h1m5 0h1m1 0h2m1 0h1m-40 1h1m1 0h1m6 0h1m1 0h1m3 0h1m1 0h2m3 0h1m1 0h1m2 0h2m1 0h1m2 0h4m1 0h2m-41 1h1m3 0h3m1 0h1m2 0h3m2 0h3m1 0h1m1 0h1m2 0h4m3 0h2m2 0h2m-38 1h1m2 0h1m1 0h1m1 0h3m2 0h1m3 0h1m3 0h2m2 0h1m1 0h2m2 0h2m3 0h2m-35 1h2m1 0h3m1 0h1m2 0h4m1 0h1m1 0h1m2 0h6m1 0h1m7 0h4m-41 1h2m1 0h1m3 0h1m1 0h2m1 0h1m1 0h4m1 0h3m1 0h1m6 0h2m2 0h1m1 0h2m1 0h2m-41 1h2m2 0h1m1 0h2m1 0h3m4 0h1m1 0h1m1 0h1m4 0h1m1 0h2m3 0h1m3 0h1m-37 1h1m1 0h2m5 0h1m1 0h1m1 0h2m1 0h1m1 0h6m2 0h2m3 0h2m4 0h1m2 0h1m-40 1h3m2 0h1m2 0h2m1 0h1m1 0h1m1 0h2m1 0h1m2 0h1m1 0h2m3 0h1m1 0h1m5 0h3m-40 1h2m5 0h1m2 0h2m2 0h3m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m2 0h1m1 0h5m1 0h2m-41 1h1m3 0h1m1 0h1m2 0h10m1 0h3m1 0h1m1 0h2m5 0h3m1 0h1m-38 1h1m3 0h2m2 0h4m1 0h3m2 0h2m1 0h2m3 0h3m2 0h1m1 0h3m-36 1h1m1 0h2m2 0h2m1 0h2m1 0h4m1 0h1m2 0h3m2 0h3m1 0h1m2 0h5m1 0h1m-31 1h2m1 0h1m1 0h1m2 0h1m1 0h7m1 0h1m1 0h1m1 0h3m3 0h1m2 0h2m-41 1h7m2 0h2m2 0h2m3 0h1m1 0h3m1 0h1m1 0h2m3 0h2m1 0h1m1 0h3m-39 1h1m5 0h1m1 0h3m2 0h3m2 0h7m1 0h1m1 0h1m2 0h2m3 0h2m1 0h1m-40 1h1m1 0h3m1 0h1m1 0h2m1 0h2m2 0h2m1 0h2m4 0h4m1 0h1m2 0h5m1 0h1m-39 1h1m1 0h3m1 0h1m1 0h1m1 0h1m3 0h3m1 0h6m1 0h1m2 0h1m4 0h1m1 0h1m3 0h2m-41 1h1m1 0h3m1 0h1m1 0h3m1 0h2m6 0h1m4 0h3m2 0h1m2 0h6m-39 1h1m5 0h1m3 0h1m2 0h1m1 0h1m2 0h6m2 0h3m2 0h3m2 0h2m1 0h1m-40 1h7m1 0h1m1 0h1m2 0h2m3 0h2m2 0h8m1 0h1m1 0h1m1 0h2"/></svg>
+          </span>
+          <div>
+            <strong>Escanea con tu Android</strong>
+            <span>Gratis para empezar · Solo Android · Sin registro</span>
+          </div>
+        </a>
+      </div>
 
-      <ul class="trust-strip">
-        <li><b>Venezuela</b><span>Tasa del BCV, USDT o manual</span></li>
-        <li><b>Android</b><span>Gratis en Google Play</span></li>
-        <li><b>Privado</b><span>Escáner 100 % en tu teléfono</span></li>
-      </ul>
+      <dl class="hero-ledger">
+        <div>
+          <dt class="mono">01 / TASA EN VIVO</dt>
+          <dd>BCV oficial, Euro, USDT o tasa manual en bolívares.</dd>
+        </div>
+        <div>
+          <dt class="mono">02 / EN TU TELÉFONO</dt>
+          <dd>Escáner 100 % local. Tus fotos nunca salen del equipo.</dd>
+        </div>
+        <div>
+          <dt class="mono">03 / SIN CUENTA</dt>
+          <dd>Descarga y escanea en el pasillo sin crear usuario.</dd>
+        </div>
+      </dl>
     </div>
 
-    <!-- TELÉFONO INTERACTIVO (EXACTO AL ESCÁNER CHEKASH v7) -->
+    <!-- TELÉFONO FLAGSHIP LIMPIO (CERO STICKERS FLOTANTES) + ANIMACIÓN COREOGRAFIADA -->
     <div class="hero-stage">
-      <div class="hero-float hero-float-a" aria-hidden="true">
-        <span class="hf-ic lime"><svg class="i"><use href="#i-team"/></svg></span>
-        <div><small>Compras en equipo</small><b>3 teléfonos en vivo</b></div>
-      </div>
-
-      <div class="phone-frame" role="region" aria-label="Vista previa interactiva del escáner de Chekash">
-        <div class="phone-screen">
+      <div class="device-frame" role="region" aria-label="Demostración animada del escáner de Chekash">
+        <span class="hw-btn hw-vol" aria-hidden="true"></span>
+        <span class="hw-btn hw-pwr" aria-hidden="true"></span>
+        <div class="device-screen">
           <div class="app-cam">
-            <div class="app-status"><span>2:15 p. m.</span><span class="app-notch"></span><span class="app-bat"></span></div>
+            <div class="app-status">
+              <span class="mono">2:15</span>
+              <span class="app-punch" aria-hidden="true"></span>
+              <span class="app-sys" aria-hidden="true">
+                <span class="app-sig"><i></i><i></i><i></i><i></i></span>
+                <span class="app-bat"></span>
+              </span>
+            </div>
             <div class="app-top-row">
               <span class="app-glass-btn" title="Compras en equipo">
                 <svg class="i"><use href="#i-team"/></svg>
@@ -183,21 +187,31 @@
               </span>
               <div class="app-rate-pill">
                 <svg aria-hidden="true"><use href="#logo"/></svg>
-                <div><b class="num" data-hero-rate>BCV 939,32</b><small data-hero-date>Tasa del día</small></div>
+                <div><b class="mono" data-hero-rate>BCV 939,32</b><small data-hero-date>Tasa del día</small></div>
               </div>
               <span class="app-glass-btn" title="Ajustes">
                 <svg class="i"><use href="#i-sliders"/></svg>
               </span>
             </div>
 
-            <div class="app-vf">
+            <div class="app-vf" data-hero-vf>
               <span class="vf-c tl"></span><span class="vf-c tr"></span>
               <span class="vf-c bl"></span><span class="vf-c br"></span>
-              <div class="vf-tag">
-                <small>CAFÉ 250 G</small>
-                <div class="vf-tag-row"><strong class="num">$3,80</strong><span class="vf-bars"></span></div>
+              <div class="vf-stage" data-vf-stage>
+                <div class="vf-tag" data-vf-tag>
+                  <small data-vf-name>HARINA P.A.N. 1 KG</small>
+                  <div class="vf-meta mono" data-vf-meta hidden></div>
+                  <div class="vf-tag-row">
+                    <strong class="mono" data-vf-price>$1,45</strong>
+                    <span class="vf-bars" aria-hidden="true"></span>
+                  </div>
+                </div>
               </div>
-              <div class="vf-laser"></div>
+              <div class="vf-laser" data-vf-laser aria-hidden="true"></div>
+              <div class="vf-toast mono" data-vf-toast aria-hidden="true">
+                <svg class="i"><use href="#i-check"/></svg>
+                <span data-vf-toast-txt>+$1,45</span>
+              </div>
             </div>
 
             <div class="app-cam-controls">
@@ -211,29 +225,16 @@
 
           <div class="app-sheet">
             <div class="app-ticket">
-              <div class="app-ticket-head"><b>Compra de hoy</b><span>3 productos</span></div>
-              <div class="app-list">
-                <div class="app-item" data-hero-item>
-                  <span class="app-item-ck"><svg class="i"><use href="#i-check"/></svg></span>
-                  <div class="app-item-t"><b>Harina PAN 1 kg</b><small class="num" data-item-sub>Bs. 1.362,01</small></div>
-                  <span class="app-item-p num" data-item-main>$1,45</span>
-                </div>
-                <div class="app-item" data-hero-item>
-                  <span class="app-item-ck"><svg class="i"><use href="#i-check"/></svg></span>
-                  <div class="app-item-t"><b>Aceite 1 L</b><small class="num" data-item-sub>Bs. 2.911,89</small></div>
-                  <span class="app-item-p num" data-item-main>$3,10</span>
-                </div>
-                <div class="app-item hi" data-hero-item>
-                  <span class="app-item-ck"><svg class="i"><use href="#i-check"/></svg></span>
-                  <div class="app-item-t"><b>Café 250 g</b><small class="num" data-item-sub>Bs. 3.569,42</small></div>
-                  <span class="app-item-p num" data-item-main>$3,80</span>
-                </div>
+              <div class="app-ticket-head">
+                <b>Compra de hoy</b>
+                <span data-hero-count>1 producto</span>
               </div>
-              <div class="app-total">
+              <div class="app-list" data-hero-list></div>
+              <div class="app-total" data-hero-total-box>
                 <span class="app-total-l">Total</span>
                 <div class="app-total-r">
-                  <b class="num" data-hero-total>$8,35</b>
-                  <small class="num" data-hero-eq>≈ Bs. 7.843,32</small>
+                  <b class="mono" data-hero-total>$1,45</b>
+                  <small class="mono" data-hero-eq>≈ Bs. 1.362,01</small>
                 </div>
               </div>
             </div>
@@ -246,284 +247,66 @@
             <span class="app-bbar-item"><svg class="i"><use href="#i-dollar"/></svg>Presupuesto</span>
             <span class="app-bbar-item"><svg class="i"><use href="#i-edit"/></svg>Escribir</span>
           </div>
+          <div class="phone-home-bar" aria-hidden="true"><span></span></div>
         </div>
       </div>
 
-      <div class="hero-float hero-float-b" aria-hidden="true">
-        <span class="hf-ic amber"><svg class="i"><use href="#i-spark"/></svg></span>
-        <div><small>Factura con IA</small><b>+$0,40 detectado</b></div>
+      <!-- Controles editoriales sobrios de la animación -->
+      <div class="demo-bar" role="group" aria-label="Elegir producto del escáner">
+        <button type="button" data-demo-step="0" aria-pressed="true"><i class="mono">01</i> Harina PAN</button>
+        <button type="button" data-demo-step="1" aria-pressed="false"><i class="mono">02</i> Aceite</button>
+        <button type="button" data-demo-step="2" aria-pressed="false"><i class="mono">03</i> Queso (balanza)</button>
+        <button type="button" data-demo-step="3" aria-pressed="false"><i class="mono">04</i> Café</button>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ==================== TICKER ==================== -->
-<div class="ticker" aria-hidden="true">
-  <div class="ticker-track">
-    <div class="ticker-set">
-      <span><em>Nuevo</em> Compras en equipo hasta 3</span>
-      <span>Factura con IA</span>
-      <span>Dólares, euros y bolívares</span>
-      <span>Tasa BCV y USDT</span>
-      <span>Precio por kilo</span>
-      <span>Presupuesto con tope rápido</span>
-      <span>Exportar en PDF y Excel (CSV)</span>
-      <span>Lista de mercado</span>
-    </div>
-    <div class="ticker-set">
-      <span><em>Nuevo</em> Compras en equipo hasta 3</span>
-      <span>Factura con IA</span>
-      <span>Dólares, euros y bolívares</span>
-      <span>Tasa BCV y USDT</span>
-      <span>Precio por kilo</span>
-      <span>Presupuesto con tope rápido</span>
-      <span>Exportar en PDF y Excel (CSV)</span>
-      <span>Lista de mercado</span>
-    </div>
-  </div>
-</div>
-
-<!-- ==================== SECCIÓN 1: COMPRAS EN EQUIPO ==================== -->
-<section class="team-sec" id="equipo" aria-labelledby="team-t">
+<!-- ==================== BAND 2: FULL-BLEED BOSQUE PROFUNDO (--forest) ==================== -->
+<section class="band band-forest" id="escaner" aria-labelledby="scan-t">
   <div class="wrap">
-    <div class="team-shell">
-      <!-- Visual interactivo exacto a TeamUi.kt -->
-      <div class="team-visual">
-        <div class="orbit" aria-hidden="true">
-          <svg class="orbit-svg" viewBox="0 0 360 148">
-            <circle cx="180" cy="86" r="56" fill="none" stroke="rgba(143,203,28,0.28)" stroke-width="1.5" stroke-dasharray="5 6"/>
-            <line x1="180" y1="30" x2="180" y2="62" stroke="#8FCB1C" stroke-width="2" stroke-opacity="0.65"/>
-            <line x1="68" y1="78" x2="148" y2="86" stroke="#8FCB1C" stroke-width="2" stroke-opacity="0.65"/>
-            <line x1="292" y1="78" x2="212" y2="86" stroke="#8FCB1C" stroke-width="2" stroke-opacity="0.65"/>
-          </svg>
-          <span class="orbit-node n-top">
-            <svg class="i"><use href="#i-user"/></svg>
-            <span class="orbit-dot star"><svg class="i"><use href="#i-star"/></svg></span>
-          </span>
-          <span class="orbit-node n-left">
-            <svg class="i"><use href="#i-user"/></svg>
-            <span class="orbit-dot"></span>
-          </span>
-          <span class="orbit-center"><svg class="i"><use href="#i-cart"/></svg></span>
-          <span class="orbit-node n-right">
-            <svg class="i"><use href="#i-user"/></svg>
-            <span class="orbit-dot"></span>
-          </span>
-        </div>
-
-        <div class="team-card">
-          <div class="tc-head">
-            <small>EJEMPLO DE COMPRA</small>
-            <span class="tc-pill">3 teléfonos</span>
-          </div>
-          <ul class="tc-rows" data-team-rows>
-            <li class="tc-row"><span class="tc-av a">A</span><span class="tc-who">Ana</span><span class="tc-prod">Arroz</span><span class="tc-price num">$1,20</span></li>
-            <li class="tc-row"><span class="tc-av b">L</span><span class="tc-who">Luis</span><span class="tc-prod">Leche</span><span class="tc-price num">$2,10</span></li>
-            <li class="tc-row"><span class="tc-av c">T</span><span class="tc-who">Tú</span><span class="tc-prod">Café</span><span class="tc-price num">$3,50</span></li>
-          </ul>
-          <hr class="tc-dash">
-          <div class="tc-foot">
-            <span>Total del equipo</span>
-            <b class="num" data-team-total>$6,80</b>
-          </div>
-          <div class="tc-chat">
-            <span class="tc-chat-msg">
-              <span class="tc-chat-badge"><svg class="i"><use href="#i-chat"/></svg></span>
-              <span data-team-chat>Ana: Ya agarré el arroz</span>
-            </span>
-            <button type="button" class="tc-sim-btn" data-team-sim>+ Simular escaneo en vivo</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Copy y beneficios -->
+    <div class="forest-head">
       <div>
-        <span class="eyebrow"><span class="dot"></span>Nuevo · Compras en equipo</span>
-        <h2 class="display" id="team-t">Compren juntos en un solo carrito en vivo.</h2>
-        <p class="lead">Hasta 3 teléfonos escaneando en distintos pasillos al mismo tiempo. Todo se suma al instante, con chat integrado y sin tener que gritarse de pasillo a pasillo.</p>
-
-        <ul class="team-benefits">
-          <li class="tb-item">
-            <span class="ic-tile lime"><svg class="i"><use href="#i-tag"/></svg></span>
-            <div>
-              <h3>Invita con un código de 6 dígitos</h3>
-              <p>Creas la compra con Premium y compartes el código por WhatsApp. Tus invitados entran gratis, sin necesitar suscripción.</p>
-            </div>
-          </li>
-          <li class="tb-item">
-            <span class="ic-tile sky"><svg class="i"><use href="#i-refresh"/></svg></span>
-            <div>
-              <h3>Todo suma al instante y con chat</h3>
-              <p>Lo que escanea uno aparece en los demás en ~2 segundos, indica quién lo agregó y pueden coordinarse en el chat de texto integrado.</p>
-            </div>
-          </li>
-          <li class="tb-item">
-            <span class="ic-tile amber"><svg class="i"><use href="#i-receipt"/></svg></span>
-            <div>
-              <h3>Copia para cada quien, sin fotos</h3>
-              <p>Al finalizar la compra, cada participante recibe su propia copia en el historial. Solo se comparten productos y precios, nunca fotos.</p>
-            </div>
-          </li>
-        </ul>
-
-        <div class="hero-cta-row">
-          <a class="btn btn-marker btn-lg" href="#planes">Ver Chekash Premium</a>
-          <a class="btn btn-outline btn-lg" href="#preguntas">Cómo funciona</a>
-        </div>
+        <p class="kicker kicker-lime mono">01 · ESCÁNER Y CONTROL DE PASILLO</p>
+        <h2 class="display" id="scan-t">Apunta. Suma.<br>Sigue caminando.</h2>
       </div>
-    </div>
-  </div>
-</section>
-
-<!-- ==================== SECCIÓN 2: FACTURA CON IA ==================== -->
-<section class="ia-band" id="factura" aria-labelledby="ia-t">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow eyebrow-dark"><span class="dot"></span>Solo en Premium · Factura con IA</span>
-      <h2 class="display" id="ia-t">¿Te cobraron de más? Compara tu factura con IA.</h2>
-      <p class="lead">Fotografía la factura del súper. La IA lee los renglones y Chekash los compara en tu teléfono, producto por producto, con lo que escaneaste. En segundos ves qué cuadra, qué se cobró de más y qué falta.</p>
+      <p class="lead lead-dark">No necesitas códigos de barras ni base de datos externa. Chekash lee el número impreso en el anaquel o en la bandeja de charcutería y te dice cuánto llevas en tiempo real.</p>
     </div>
 
-    <div class="ia-grid">
-      <!-- Duelo SIEMPRE visible e interactivo -->
-      <div class="duel-wrap">
-        <div class="duel">
-          <div class="rc-paper" aria-label="Factura de ejemplo con cuatro productos">
-            <p class="rc-store">SUPERMERCADO EJEMPLO</p>
-            <p class="rc-sub">FACTURA · 12/12/2026</p>
-            <ul class="rc-lines num">
-              <li data-rc="1"><span>HARINA P.A.N. 1KG</span><b>1.362,01</b></li>
-              <li data-rc="2" class="diff"><span>ACEITE 1L</span><b>3.287,62</b></li>
-              <li data-rc="3"><span>CAFE 250G</span><b>3.569,42</b></li>
-              <li data-rc="4" class="miss"><span>JABON BARRA</span><b>1.127,18</b></li>
-            </ul>
-            <p class="rc-total num"><span>TOTAL Bs.</span><b>9.346,23</b></p>
-            <span class="rc-bars" aria-hidden="true"></span>
-          </div>
-
-          <div class="ai-node" aria-hidden="true">
-            <svg class="i"><use href="#i-spark"/></svg>
-            <span>IA</span>
-          </div>
-
-          <div class="rs-card" aria-label="Resultado de la comparación en Chekash">
-            <div class="rs-top">
-              <svg aria-hidden="true"><use href="#logo"/></svg>
-              <span>Comparación de factura</span>
-            </div>
-            <div class="rs-hero">
-              <b>Hay diferencias</b>
-              <span>Detectamos 2 productos para revisar.</span>
-            </div>
-            <div class="rs-tot num">
-              <div><small>Tu escaneo</small><b>$8,35</b><span>Bs. 7.843,32</span></div>
-              <div><small>Factura</small><b>$9,95</b><span>Bs. 9.346,23</span></div>
-            </div>
-            <ul class="rs-rows">
-              <li class="rs-row more" tabindex="0" data-ia-link="2">
-                <span class="rs-dot"><svg class="i"><use href="#i-plus"/></svg></span>
-                <span class="rs-t"><b>Aceite 1 L</b><small class="num">Tu escaneo $3,10 · Factura $3,50</small></span>
-                <span class="rs-amt num"><b>+$0,40</b><small>de más</small></span>
-              </li>
-              <li class="rs-row miss" tabindex="0" data-ia-link="4">
-                <span class="rs-dot"><svg class="i"><use href="#i-receipt"/></svg></span>
-                <span class="rs-t"><b>Jabón en barra</b><small>En la factura, no escaneado</small></span>
-                <span class="rs-amt num"><b>$1,20</b><small>falta</small></span>
-              </li>
-              <li class="rs-row ok" tabindex="0" data-ia-link="1,3">
-                <span class="rs-dot"><svg class="i"><use href="#i-check"/></svg></span>
-                <span class="rs-t"><b>Coinciden</b><small>Harina PAN 1 kg y Café 250 g</small></span>
-                <span class="rs-amt"><small>2 productos</small></span>
-              </li>
-            </ul>
-            <p class="rs-foot num">Son <em>Bs. 1.502,91 ($1,60)</em> más en la factura</p>
-          </div>
-        </div>
-        <p class="duel-cap">Ejemplo ilustrativo con datos inventados. Pasa el cursor sobre cada fila para resaltar el renglón en la factura.</p>
-      </div>
-
-      <!-- 4 Pasos -->
-      <div>
-        <ol class="ia-steps">
-          <li><span class="step-num">1</span><div><h3>Escanea en el súper</h3><p>Haz tu compra con Chekash como siempre y finalízala al llegar a la caja.</p></div></li>
-          <li><span class="step-num">2</span><div><h3>Fotografía la factura</h3><p>En el Historial, toca «Comparar con factura». Si el recibo es largo, usa hasta 3 fotos.</p></div></li>
-          <li><span class="step-num">3</span><div><h3>La IA solo transcribe</h3><p>La inteligencia artificial lee los renglones y los montos. Todas las cuentas las hace Chekash en tu teléfono.</p></div></li>
-          <li><span class="step-num">4</span><div><h3>Revisa cada diferencia</h3><p>Empareja tus productos y te marca qué coincide, qué se cobró de más, qué falta y qué no pudo confirmar.</p></div></li>
-        </ol>
-        <div class="hero-cta-row">
-          <a class="btn btn-marker btn-lg" href="#planes">Ver Premium</a>
-          <a class="btn btn-dark-outline btn-lg" href="#preguntas">Preguntas frecuentes</a>
-        </div>
-      </div>
-    </div>
-
-    <ul class="ia-facts">
-      <li><svg class="i"><use href="#i-camera"/></svg><div><b>Hasta 3 fotos</b><span>por factura, con la cámara o desde la galería</span></div></li>
-      <li><svg class="i"><use href="#i-bolt"/></svg><div><b>3 comparaciones al día</b><span>suficiente para tus compras de la semana</span></div></li>
-      <li><svg class="i"><use href="#i-receipt"/></svg><div><b>Queda guardada</b><span>con tu compra en tu teléfono; puedes reintentar</span></div></li>
-      <li><svg class="i"><use href="#i-shield"/></svg><div><b>Opcional y revocable</b><span>no se envía nada hasta que aceptes el aviso</span></div></li>
-    </ul>
-
-    <div class="ia-note">
-      <svg class="i"><use href="#i-lock"/></svg>
-      <span><b>Transparencia con tus fotos:</b> las fotos de la factura pasan por un servidor de Chekash hacia OpenRouter (usando modelos de Google Gemini para lectura y Anthropic Claude para emparejar nombres, servicios que pueden operar fuera de Venezuela). Chekash no las guarda; solo el texto leído queda en tu teléfono. La IA puede equivocarse: es una ayuda para revisar y la factura del comercio es la que vale. Puedes revocar el permiso en Ajustes. <a href="/Chekash/privacy-policy.html#camara">Cómo tratamos tus datos</a></span>
-    </div>
-  </div>
-</section>
-
-<!-- ==================== SECCIÓN 3: BENTO FUNCIONES ==================== -->
-<section id="funciones" aria-labelledby="func-t">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow"><span class="dot"></span>Funciones</span>
-      <h2 class="display" id="func-t">Todo lo que necesitas en el pasillo, en un solo lugar.</h2>
-      <p class="lead">Escanea etiquetas, calcula por kilo, fija tu tope de gasto, tacha tu lista y recuerda precios de compras pasadas sin salir de la misma app.</p>
-    </div>
-
-    <div class="bento-grid">
-      <!-- Bento 1: Precio por kilo interactivo -->
-      <article class="bento-card bento-span-7">
-        <div class="bento-head">
-          <span class="ic-tile amber"><svg class="i"><use href="#i-scale"/></svg></span>
-          <div>
-            <h3>Lo que se vende por kilo, sin calculadora</h3>
-            <p>Carnes, quesos, frutas y verduras: escribe el precio por kilo y toca el peso que llevas. Chekash te muestra el monto exacto en dólares y bolívares antes de agregarlo.</p>
-          </div>
-        </div>
-        <div class="bento-ui">
-          <div class="kilo-chips" role="group" aria-label="Atajos de peso">
+    <div class="forest-ledger">
+      <article class="fl-row">
+        <span class="fl-idx mono">01</span>
+        <h3>Etiquetas de anaquel y precios por kilo</h3>
+        <p>Lee precios en dólares, euros o bolívares. En bandejas de balanza distingue automáticamente el peso y el precio por kilo para tomar el total real del paquete.</p>
+        <div class="fl-demo">
+          <div class="kilo-control" role="group" aria-label="Peso de ejemplo para precio por kilo">
             <button type="button" data-kilo-g="100" aria-pressed="false">100 g</button>
             <button type="button" data-kilo-g="250" aria-pressed="false">250 g</button>
             <button type="button" data-kilo-g="500" aria-pressed="true">500 g</button>
             <button type="button" data-kilo-g="1000" aria-pressed="false">1 kg</button>
           </div>
-          <div class="kilo-readout">
+          <div class="kilo-out">
+            <span class="mono" data-kilo-desc>500 g × $6,40 / kg</span>
             <div>
-              <small>Queso guayanés · <span data-kilo-desc>500 g × $6,40 / kg</span></small>
-              <strong class="num" data-kilo-usd>$3,20</strong>
+              <strong class="mono" data-kilo-usd>$3,20</strong>
+              <em class="mono" data-kilo-bs>≈ Bs. 3.005,82</em>
             </div>
-            <em class="num" data-kilo-bs>≈ Bs. 3.005,82</em>
           </div>
         </div>
       </article>
 
-      <!-- Bento 2: Presupuesto con tope rápido (fiel a BudgetScreen.kt) -->
-      <article class="bento-card dark bento-span-5">
-        <div class="bento-head">
-          <span class="ic-tile lime"><svg class="i"><use href="#i-dollar"/></svg></span>
-          <div>
-            <h3>Presupuesto con tope rápido</h3>
-            <p>Fija tu límite en un toque y mira cuánto te queda mientras caminas por el súper. Si te pasas, lo ves al instante.</p>
+      <article class="fl-row">
+        <span class="fl-idx mono">02</span>
+        <h3>Presupuesto con topes rápidos</h3>
+        <p>Fija cuánto piensas gastar antes de entrar. La barra te avisa con tiempo cuánto te queda libre o si ya te pasaste del límite.</p>
+        <div class="fl-demo">
+          <div class="budget-top">
+            <span>Gastado <b class="mono">$34,20</b></span>
+            <span>Tope <b class="mono" data-budget-cap>$50</b></span>
           </div>
-        </div>
-        <div class="bento-ui">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
-            <span style="font-size:12.5px;color:var(--on-dark-muted);font-weight:700">Llevas <strong style="color:#FFF;font-size:19px" class="num">$34,20</strong></span>
-            <span style="font-size:12.5px;color:var(--marker);font-weight:800" class="num">Tope <span data-budget-cap>$50</span></span>
-          </div>
-          <div class="budget-bar-track"><div class="budget-bar-fill" data-budget-fill style="width:68%"></div></div>
-          <p style="font-size:13px;font-weight:700;color:#FFF" data-budget-stat>Te quedan $15,80 (68 % usado)</p>
-          <div class="budget-presets" role="group" aria-label="Probar topes rápidos de presupuesto">
+          <div class="budget-track"><div class="budget-fill" data-budget-fill style="width:68%"></div></div>
+          <p class="budget-stat mono" data-budget-stat>Te quedan $15,80 (68 % usado)</p>
+          <div class="budget-presets" role="group" aria-label="Elegir tope de presupuesto">
             <button type="button" data-cap="20" aria-pressed="false">$20</button>
             <button type="button" data-cap="50" aria-pressed="true">$50</button>
             <button type="button" data-cap="100" aria-pressed="false">$100</button>
@@ -532,75 +315,181 @@
         </div>
       </article>
 
-      <!-- Bento 3: Lista de mercado -->
-      <article class="bento-card bento-span-5">
-        <div class="bento-head">
-          <span class="ic-tile lime"><svg class="i"><use href="#i-list"/></svg></span>
-          <div>
-            <h3>Anota antes de salir</h3>
-            <p>Escribe o pega tu lista de mercado. Cada producto se tacha solo cuando lo escaneas, ves el costo estimado restante y repites tu última compra en un toque.</p>
-          </div>
-        </div>
-        <div class="bento-ui">
-          <div class="shop-chips">
-            <span class="shop-chip done"><svg class="i"><use href="#i-check"/></svg>Harina PAN</span>
-            <span class="shop-chip done"><svg class="i"><use href="#i-check"/></svg>Aceite</span>
-            <span class="shop-chip done"><svg class="i"><use href="#i-check"/></svg>Café</span>
-            <span class="shop-chip">Leche</span>
-            <span class="shop-chip">Huevos</span>
-            <span class="shop-chip">Queso</span>
-          </div>
-          <ul class="mini-checks">
-            <li><svg class="i"><use href="#i-check"/></svg>Se tacha automáticamente al escanear</li>
-            <li><svg class="i"><use href="#i-check"/></svg>Repite tu última compra en 1 toque</li>
-          </ul>
-        </div>
-      </article>
-
-      <!-- Bento 4: Historial, Memoria de precios y Exportar PDF/CSV -->
-      <article class="bento-card bento-span-7">
-        <div class="bento-head">
-          <span class="ic-tile sky"><svg class="i"><use href="#i-trend"/></svg></span>
-          <div>
-            <h3>Memoria de precios, historial y exportación</h3>
-            <p>Chekash recuerda lo que pagaste en compras anteriores (solo con lo que tú escaneaste) y te avisa si un producto subió o estuvo más barato en otra tienda.</p>
-          </div>
-        </div>
-        <div class="bento-ui hist-demo">
-          <div class="hist-row">
-            <div class="hist-row-l">
-              <span class="ic-tile lime"><svg class="i"><use href="#i-receipt"/></svg></span>
-              <div><b>Café molido 250 g</b><small>Última vez: $3,50 en Más X Menos</small></div>
-            </div>
-            <span class="price-pill up num">+$0,30 hoy</span>
-          </div>
-          <div class="hist-row">
-            <div class="hist-row-l">
-              <span class="ic-tile sky"><svg class="i"><use href="#i-receipt"/></svg></span>
-              <div><b>Harina PAN 1 kg</b><small>Última vez: $1,55 en Automercado</small></div>
-            </div>
-            <span class="price-pill down num">−$0,10 más barato</span>
-          </div>
-          <div class="export-badges">
-            <span><svg class="i"><use href="#i-download"/></svg>Exportar en texto</span>
-            <span><svg class="i"><use href="#i-doc"/></svg>PDF detallado (Premium)</span>
-            <span><svg class="i"><use href="#i-download"/></svg>Excel · CSV (Premium)</span>
-          </div>
+      <article class="fl-row">
+        <span class="fl-idx mono">03</span>
+        <h3>Lista de mercado, memoria de precios y exportación</h3>
+        <p>Anota o pega tu lista y se tacha sola al escanear. Chekash recuerda lo que pagaste en compras anteriores para avisarte si un producto subió o estuvo más barato en otra tienda, y exporta tu compra en texto, PDF o Excel (CSV).</p>
+        <div class="fl-meta-list mono">
+          <span>✓ Lista auto-tachable</span>
+          <span>✓ Memoria de precios local</span>
+          <span>✓ PDF y Excel (CSV) en Premium</span>
         </div>
       </article>
     </div>
   </div>
 </section>
 
-<!-- ==================== SECCIÓN 4: CALCULADORA EN VIVO ==================== -->
-<section class="calc-sec" id="calculadora" aria-labelledby="calc-t">
-  <div class="wrap calc-grid">
-    <div>
-      <span class="eyebrow"><span class="dot"></span>Pruébala ahora</span>
-      <h2 class="display" id="calc-t">La pantalla real de la app, en tu navegador.</h2>
-      <p class="lead">Es «Escribir precio» de Chekash con la misma matemática exacta. Teclea un monto, cámbialo a «Por kilo», suma el IVA y mira la conversión al instante con las tasas de hoy.</p>
+<!-- ==================== BAND 3: COMPRAS EN EQUIPO · MAGAZINE SPREAD (--paper) ==================== -->
+<section class="band band-paper" id="equipo" aria-labelledby="team-t">
+  <div class="wrap team-spread">
+    <div class="team-ticket-col">
+      <div class="shared-ticket">
+        <div class="st-head">
+          <div>
+            <span class="mono st-kicker">SALA ACTIVA · CÓDIGO</span>
+            <strong class="mono st-code">482 913</strong>
+          </div>
+          <span class="st-live mono"><i></i>3 TELÉFONOS</span>
+        </div>
 
-      <div class="rate-card">
+        <ul class="st-rows" data-team-rows>
+          <li class="st-row">
+            <span class="st-av a">A</span>
+            <span class="st-who">Ana</span>
+            <span class="st-prod">Arroz 1 kg</span>
+            <span class="st-price mono">$1,20</span>
+          </li>
+          <li class="st-row">
+            <span class="st-av b">L</span>
+            <span class="st-who">Luis</span>
+            <span class="st-prod">Leche líquida 1 L</span>
+            <span class="st-price mono">$2,10</span>
+          </li>
+          <li class="st-row">
+            <span class="st-av c">T</span>
+            <span class="st-who">Tú</span>
+            <span class="st-prod">Café molido 250 g</span>
+            <span class="st-price mono">$3,50</span>
+          </li>
+        </ul>
+
+        <div class="st-total">
+          <span>Total del equipo</span>
+          <strong class="mono" data-team-total>$6,80</strong>
+        </div>
+
+        <div class="st-chat">
+          <div class="st-msg">
+            <svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>
+            <span data-team-chat>Ana: Ya agarré el arroz</span>
+          </div>
+          <button class="st-sim" type="button" data-team-sim>+ Simular escaneo en vivo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="team-copy">
+      <p class="kicker mono">02 · COMPRAS EN EQUIPO</p>
+      <h2 class="display" id="team-t">Dos pasillos.<br>Una sola cuenta.</h2>
+      <p class="lead">Si hacen el mercado en pareja o en familia, cada quien escanea desde su teléfono y todo cae en vivo en el mismo carrito, sabiendo quién agregó cada producto.</p>
+
+      <ol class="rule-list">
+        <li>
+          <span class="mono">01</span>
+          <div>
+            <h3>Código de 6 dígitos en segundos</h3>
+            <p>Quien tiene Premium abre la sala desde el escáner y comparte un código de 6 dígitos por WhatsApp o dictándolo. Hasta 2 invitados se unen (3 teléfonos en total).</p>
+          </div>
+        </li>
+        <li>
+          <span class="mono">02</span>
+          <div>
+            <h3>Los invitados entran gratis</h3>
+            <p>Solo el anfitrión necesita Premium. Los invitados ingresan gratis con el código (viendo un anuncio con recompensa si usan el plan gratis, o directo si también tienen Premium).</p>
+          </div>
+        </li>
+        <li>
+          <span class="mono">03</span>
+          <div>
+            <h3>Sincroniza en ~2 segundos, con chat y sin fotos</h3>
+            <p>Incluye chat de texto en vivo para coordinarse. Solo se comparten nombres, precios y mensajes de texto (nunca fotos); al cerrar, cada quien guarda su copia en el historial y la sala se borra.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== BAND 4: FULL-BLEED LIMA ELÉCTRICO · FACTURA CON IA (--lime) ==================== -->
+<section class="band band-lime" id="factura" aria-labelledby="ia-t">
+  <div class="wrap">
+    <div class="lime-head">
+      <div>
+        <p class="kicker kicker-dark mono">03 · COMPARAR CON FACTURA (PREMIUM)</p>
+        <h2 class="display" id="ia-t">Compara tu carrito contra la factura.</h2>
+      </div>
+      <p class="lead lead-lime">Al salir de la caja, tómale hasta 3 fotos al recibo del supermercado. La IA transcribe los renglones y Chekash hace las cuentas en tu teléfono para mostrarte al instante si te cobraron de más o si faltó algo.</p>
+    </div>
+
+    <div class="audit-board">
+      <!-- Recibo térmico físico -->
+      <div class="receipt-sheet" aria-label="Ejemplo de factura del supermercado">
+        <div class="rc-top">
+          <strong class="mono">SUPERMERCADO CENTRAL C.A.</strong>
+          <span class="mono">RIF J-00123456-7 · 11/12/2026</span>
+        </div>
+        <ul class="rc-lines mono">
+          <li data-rc="1"><span>HARINA PAN 1KG</span><span>$1,45</span></li>
+          <li data-rc="2" class="rc-diff"><span>ACEITE VEGETAL 1L</span><span>$3,50</span></li>
+          <li data-rc="3"><span>CAFE MOLIDO 250G</span><span>$3,80</span></li>
+          <li data-rc="4" class="rc-miss"><span>BOLSA ECOLOGICA</span><span>$0,30</span></li>
+        </ul>
+        <div class="rc-foot mono">
+          <span>TOTAL FACTURA</span>
+          <strong>$9,05</strong>
+        </div>
+        <span class="rc-barcode" aria-hidden="true"></span>
+      </div>
+
+      <!-- Veredicto Chekash (interactivo al pasar o tocar) -->
+      <div class="audit-verdict">
+        <div class="av-head">
+          <div>
+            <span class="mono av-kicker">VERIFICACIÓN CHEKASH</span>
+            <h3>2 diferencias encontradas</h3>
+          </div>
+          <span class="av-badge mono">+$0,70 en caja</span>
+        </div>
+
+        <ul class="av-list">
+          <li tabindex="0" data-ia-link="2" class="av-item is-alert">
+            <div>
+              <strong>Aceite vegetal 1 L</strong>
+              <span>Escaneaste $3,10 en anaquel · Factura cobró $3,50</span>
+            </div>
+            <b class="mono">+$0,40</b>
+          </li>
+          <li tabindex="0" data-ia-link="4" class="av-item is-warn">
+            <div>
+              <strong>Bolsa ecológica</strong>
+              <span>En la factura, pero no estaba en tu carrito</span>
+            </div>
+            <b class="mono">+$0,30</b>
+          </li>
+          <li tabindex="0" data-ia-link="1,3" class="av-item is-ok">
+            <div>
+              <strong>Harina PAN 1 kg · Café 250 g</strong>
+              <span>2 productos coincidieron al centavo</span>
+            </div>
+            <b class="mono">Exacto</b>
+          </li>
+        </ul>
+
+        <p class="av-note">Pasa el cursor o toca cada renglón para ubicarlo en el ticket. Hasta 3 facturas al día en Premium; las fotos pasan por OpenRouter (Google Gemini y Anthropic Claude) solo si aceptas el aviso, Chekash no las guarda y puedes revocarlo en Ajustes. <a href="/Chekash/privacy-policy.html#camara">Ver detalle</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== BAND 5: CALCULADORA REAL EN VIVO (--receipt) ==================== -->
+<section class="band band-white" id="calculadora" aria-labelledby="calc-t">
+  <div class="wrap calc-spread">
+    <div class="calc-info">
+      <p class="kicker mono">04 · PRUÉBALA AHORA</p>
+      <h2 class="display" id="calc-t">La pantalla real de la app, en tu navegador.</h2>
+      <p class="lead">Es «Escribir precio» de Chekash con la misma matemática exacta. Teclea un monto, cambia a «Por kilo», suma IVA de 16 % u 8 % y mira la conversión con la tasa de hoy.</p>
+
+      <div class="rate-box">
         <div class="rt-row">
           <div class="seg2" role="group" aria-label="Moneda extranjera">
             <button type="button" data-for="usd" aria-pressed="true">Dólar</button>
@@ -612,15 +501,43 @@
           </div>
         </div>
         <div class="rt-fields">
-          <label>Dólar<span class="in"><span>Bs.</span><input data-r="usd" inputmode="decimal" autocomplete="off" aria-label="Tasa del dólar en bolívares"></span></label>
-          <label>Euro<span class="in"><span>Bs.</span><input data-r="eur" inputmode="decimal" autocomplete="off" aria-label="Tasa del euro en bolívares"></span></label>
+          <label>
+            <span class="mono">DÓLAR</span>
+            <span class="in"><span class="mono">Bs.</span><input data-r="usd" inputmode="decimal" autocomplete="off" aria-label="Tasa del dólar en bolívares"></span>
+          </label>
+          <label>
+            <span class="mono">EURO</span>
+            <span class="in"><span class="mono">Bs.</span><input data-r="eur" inputmode="decimal" autocomplete="off" aria-label="Tasa del euro en bolívares"></span>
+          </label>
         </div>
-        <p class="fine" data-rt-status role="status">Trayendo las tasas de hoy…</p>
+        <p class="fine mono" data-rt-status role="status">Trayendo las tasas de hoy…</p>
       </div>
 
       <div class="cart-bar" data-cart hidden>
-        <span data-cart-t></span>
+        <span class="mono" data-cart-t></span>
         <button type="button" data-cart-clear>Vaciar</button>
+      </div>
+
+      <!-- Specimen compacto de memoria de precios y exportación -->
+      <div class="specimen-box">
+        <div class="sp-head mono">
+          <span>RESUMEN EXPORTABLE (HISTORIAL)</span>
+          <span>PDF · EXCEL CSV · TEXTO</span>
+        </div>
+        <div class="sp-rows">
+          <div>
+            <strong>Café molido 250 g</strong>
+            <span>Última vez: $3,50 en Más X Menos</span>
+          </div>
+          <span class="sp-pill up mono">+$0,30 hoy</span>
+        </div>
+        <div class="sp-rows">
+          <div>
+            <strong>Harina PAN 1 kg</strong>
+            <span>Última vez: $1,55 en Automercado</span>
+          </div>
+          <span class="sp-pill down mono">−$0,10 más barato</span>
+        </div>
       </div>
     </div>
 
@@ -630,219 +547,221 @@
   </div>
 </section>
 
-<!-- ==================== SECCIÓN 5: PRIVACIDAD ==================== -->
-<section id="privacidad" aria-labelledby="pv-t">
+<!-- ==================== BAND 6: PRIVACIDAD Y PLANES (--paper) ==================== -->
+<section class="band band-paper" id="privacidad" aria-labelledby="pv-t">
   <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow"><span class="dot"></span>Privacidad primero</span>
-      <h2 class="display" id="pv-t">Tus compras, tu lista y tus ajustes se quedan en tu teléfono.</h2>
-      <p class="lead">Sin letra chica ni permisos innecesarios. Chekash calcula tus compras sin pedirte más de lo estrictamente necesario.</p>
+    <div class="sec-split-head">
+      <div>
+        <p class="kicker mono">05 · PRIVACIDAD SIN LETRA CHICA</p>
+        <h2 class="display" id="pv-t">Tus compras se quedan en tu teléfono.</h2>
+      </div>
+      <p class="lead">Sin permisos innecesarios ni venta de datos. Chekash calcula tu compra sin pedirte más de lo estrictamente necesario.</p>
     </div>
 
-    <div class="pv-grid">
-      <article class="pv-card">
-        <span class="ic-tile lime"><svg class="i"><use href="#i-camera"/></svg></span>
+    <ol class="privacy-ledger">
+      <li>
+        <span class="mono">01</span>
         <h3>Las fotos del escáner no se guardan</h3>
-        <p>El precio se lee localmente dentro de tu teléfono. La imagen de la cámara se descarta al instante y nunca sube a ningún servidor.</p>
-      </article>
-      <article class="pv-card">
-        <span class="ic-tile amber"><svg class="i"><use href="#i-spark"/></svg></span>
+        <p>El precio se lee localmente en tu equipo. La imagen de la cámara se descarta al instante y nunca sube a ningún servidor.</p>
+      </li>
+      <li>
+        <span class="mono">02</span>
         <h3>Factura con IA: opcional y con aviso</h3>
-        <p>Solo en Premium y solo si tocas Comparar. Las fotos pasan por OpenRouter (Google Gemini / Anthropic Claude) para leer y emparejar los renglones, Chekash no las guarda y puedes revocar el permiso en Ajustes.</p>
-      </article>
-      <article class="pv-card">
-        <span class="ic-tile sky"><svg class="i"><use href="#i-team"/></svg></span>
+        <p>Solo en Premium y solo si tocas Comparar. Pasan por OpenRouter (Google Gemini / Anthropic Claude), Chekash no las guarda y puedes revocarlo en Ajustes.</p>
+      </li>
+      <li>
+        <span class="mono">03</span>
         <h3>Compras en equipo sin fotos</h3>
-        <p>Durante una compra compartida solo se sincronizan nombres de productos, precios y mensajes de texto del chat, que se borran al cerrar la sesión.</p>
-      </article>
-      <article class="pv-card">
-        <span class="ic-tile lime"><svg class="i"><use href="#i-micoff"/></svg></span>
+        <p>Durante una sesión compartida solo se sincronizan nombres de productos, precios y chat de texto, que se borran al cerrar la compra.</p>
+      </li>
+      <li>
+        <span class="mono">04</span>
         <h3>Sin micrófono, ubicación ni contactos</h3>
         <p>No pedimos esos permisos ni accedemos a tus archivos. Los anuncios del plan gratis (Google AdMob) pueden inferir ubicación aproximada por IP. <a href="/Chekash/privacy-policy.html">Ver política</a></p>
-      </article>
-      <article class="pv-card">
-        <span class="ic-tile sky"><svg class="i"><use href="#i-shield"/></svg></span>
+      </li>
+      <li>
+        <span class="mono">05</span>
         <h3>No vendemos tus datos</h3>
-        <p>Chekash nunca comparte tus compras, precios, lista, correo ni fotos con redes publicitarias. La cuenta y el respaldo en la nube son opcionales.</p>
-      </article>
-      <article class="pv-card">
-        <span class="ic-tile alert"><svg class="i"><use href="#i-trash"/></svg></span>
+        <p>Nunca compartimos tus compras, precios, lista, correo ni fotos con redes publicitarias. La cuenta y el respaldo en la nube son opcionales.</p>
+      </li>
+      <li>
+        <span class="mono">06</span>
         <h3>Borra tu cuenta cuando quieras</h3>
         <p>Desde Ajustes → Cuenta y respaldo → Eliminar mi cuenta. Borramos tu registro y todo lo respaldado en la nube al instante. <a href="/Chekash/eliminar-cuenta.html">Ver cómo</a></p>
-      </article>
-    </div>
+      </li>
+    </ol>
   </div>
 </section>
 
-<!-- ==================== SECCIÓN 6: PLANES ==================== -->
-<section id="planes" aria-labelledby="plan-t">
+<!-- ==================== PLANES TRANSPARENTES (--paper bordeado) ==================== -->
+<section class="band band-paper band-ruled" id="planes" aria-labelledby="plan-t">
   <div class="wrap">
-    <div class="sec-head center">
-      <span class="eyebrow"><span class="dot"></span>Planes transparentes</span>
-      <h2 class="display" id="plan-t">Gratis para empezar. Premium para llevarte todo.</h2>
-      <p class="lead">Usa Chekash gratis en cada compra o pásate a Premium cuando quieras quitar los anuncios, comprar en equipo y comparar tus facturas con IA.</p>
+    <div class="sec-split-head">
+      <div>
+        <p class="kicker mono">06 · PLANES TRANSPARENTES</p>
+        <h2 class="display" id="plan-t">Gratis para empezar.<br>Premium para todo.</h2>
+      </div>
+      <div class="plan-switch-wrap">
+        <p class="lead">Usa Chekash gratis en cada compra o pásate a Premium cuando quieras quitar los anuncios, comprar en equipo y comparar tus facturas con IA.</p>
+        <div class="plan-toggle" role="group" aria-label="Periodo de facturación">
+          <button type="button" data-plan="month" aria-pressed="false">Mensual</button>
+          <button type="button" data-plan="year" aria-pressed="true">Anual · −44 %</button>
+        </div>
+      </div>
     </div>
 
     <div class="plan-grid">
-      <!-- Plan Gratis -->
-      <article class="plan-card">
-        <div class="plan-top"><h3>Gratis</h3></div>
-        <p class="plan-sub">Todo lo esencial para llevar tu cuenta en el súper.</p>
-        <div class="plan-price-row num"><small>USD</small><b>0</b></div>
-        <p class="fine" style="margin-bottom:20px">Para siempre · Con anuncios en pausas naturales</p>
+      <article class="plan-col plan-free">
+        <div class="plan-head">
+          <h3>Gratis</h3>
+          <span class="mono plan-tag">PARA SIEMPRE</span>
+        </div>
+        <div class="plan-price mono">
+          <small>USD</small><b>0</b>
+        </div>
+        <p class="plan-desc">Todo lo esencial para llevar tu cuenta en el súper, con anuncios solo en pausas naturales.</p>
 
-        <ul class="plan-list">
-          <li><span class="plan-ck"><svg class="i"><use href="#i-check"/></svg></span><span>Escáner de precios con la cámara</span></li>
-          <li><span class="plan-ck"><svg class="i"><use href="#i-check"/></svg></span><span>Suma en dólares, euros y bolívares (BCV, USDT o manual)</span></li>
-          <li><span class="plan-ck"><svg class="i"><use href="#i-check"/></svg></span><span>Precio por kilo, presupuesto y lista de mercado</span></li>
-          <li><span class="plan-ck"><svg class="i"><use href="#i-check"/></svg></span><span>Unirse gratis como invitado a compras en equipo</span></li>
+        <ul class="plan-items">
+          <li>Escáner de precios con la cámara</li>
+          <li>Suma en dólares, euros y bolívares (BCV, USDT o manual)</li>
+          <li>Precio por kilo, presupuesto y lista de mercado</li>
+          <li>Unirse gratis como invitado a compras en equipo</li>
         </ul>
 
-        <p class="plan-divider">Con estos límites</p>
-        <ul class="plan-list">
-          <li><span class="plan-ck soft"><svg class="i"><use href="#i-minus"/></svg></span><span>Anuncios en pausas (nunca mientras escaneas)</span></li>
-          <li><span class="plan-ck soft"><svg class="i"><use href="#i-minus"/></svg></span><span>Historial: ves tu compra más reciente (o desbloqueas 1 por 1 h viendo un anuncio)</span></li>
-          <li><span class="plan-ck soft"><svg class="i"><use href="#i-minus"/></svg></span><span>Exportar en texto viendo un anuncio</span></li>
-          <li><span class="plan-ck soft"><svg class="i"><use href="#i-minus"/></svg></span><span>Memoria de precios limitada y reconexión periódica</span></li>
+        <p class="plan-subhead mono">LÍMITES DEL PLAN GRATIS</p>
+        <ul class="plan-items is-muted">
+          <li>Anuncios en pausas (nunca mientras escaneas)</li>
+          <li>Historial: ves tu compra más reciente (o desbloqueas 1 por 1 h viendo un anuncio)</li>
+          <li>Exportar en texto viendo un anuncio</li>
+          <li>Memoria de precios limitada y reconexión periódica (ej. tras 24 h o 10 productos sin internet)</li>
         </ul>
 
-        <div class="plan-foot">
+        <div class="plan-cta">
           <a class="btn btn-outline btn-lg btn-block" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">Descargar gratis en Google Play</a>
         </div>
       </article>
 
-      <!-- Plan Chekash Premium -->
-      <article class="plan-card pro">
-        <div class="plan-top">
+      <article class="plan-col plan-pro">
+        <div class="plan-head">
           <h3>Chekash Premium</h3>
-          <span class="plan-badge">Más popular</span>
+          <span class="mono plan-tag is-lime">RECOMENDADO</span>
         </div>
-        <p class="plan-sub">Quita los anuncios y desbloquea todo el poder de Chekash.</p>
-
-        <div class="plan-toggle" role="group" aria-label="Periodo de facturación">
-          <button type="button" data-plan="month" aria-pressed="false">Mensual</button>
-          <button type="button" data-plan="year" aria-pressed="true">Anual</button>
-        </div>
-
-        <div class="plan-price-row num">
+        <div class="plan-price mono">
           <small>USD</small>
           <b data-plan-price>19,99</b>
-          <small data-plan-per>/ año</small>
+          <span data-plan-per>/ año</span>
         </div>
-        <p class="fine" data-plan-note>≈ USD 1,67 al mes · se cobra una vez al año</p>
-        <span class="plan-save-pill" data-plan-save>Ahorras 44 % frente al plan mensual</span>
+        <p class="plan-desc" data-plan-note>≈ USD 1,67 al mes · se cobra una vez al año</p>
+        <p class="plan-save mono" data-plan-save>Ahorras 44 % frente al plan mensual</p>
 
-        <ul class="plan-list">
-          <li><span class="plan-ck"><svg class="i"><use href="#i-check"/></svg></span><span>Sin anuncios</span></li>
-          <li><span class="plan-ck"><svg class="i"><use href="#i-check"/></svg></span><span>Compras en equipo, hasta 3 teléfonos<em>Nuevo</em></span></li>
-          <li><span class="plan-ck"><svg class="i"><use href="#i-check"/></svg></span><span>Compara hasta 3 facturas al día con IA</span></li>
-          <li><span class="plan-ck"><svg class="i"><use href="#i-check"/></svg></span><span>Historial completo sin bloqueos</span></li>
-          <li><span class="plan-ck"><svg class="i"><use href="#i-check"/></svg></span><span>Exportar en PDF y Excel (CSV)</span></li>
-          <li><span class="plan-ck"><svg class="i"><use href="#i-check"/></svg></span><span>Memoria de precios completa</span></li>
-          <li><span class="plan-ck"><svg class="i"><use href="#i-check"/></svg></span><span>Funciona sin internet, sin tener que reconectarte</span></li>
-          <li><span class="plan-ck"><svg class="i"><use href="#i-check"/></svg></span><span>Cuenta y respaldo en la nube</span></li>
+        <ul class="plan-items">
+          <li>Sin anuncios</li>
+          <li>Compras en equipo, hasta 3 teléfonos en vivo</li>
+          <li>Compara hasta 3 facturas al día con IA</li>
+          <li>Historial completo sin bloqueos</li>
+          <li>Exportar en PDF y Excel (CSV)</li>
+          <li>Memoria de precios completa</li>
+          <li>Funciona sin internet, sin tener que reconectarte</li>
+          <li>Cuenta y respaldo en la nube</li>
         </ul>
 
-        <div class="plan-foot">
-          <a class="btn btn-marker btn-lg btn-block" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">
-            <svg class="i"><use href="#i-star"/></svg>
-            Empezar con Chekash
-          </a>
-          <p class="fine">Verás el precio exacto en tu moneda e impuestos en Google Play antes de pagar. Se renueva solo hasta que canceles en Google Play. Ver <a href="/Chekash/terminos-de-uso.html#sec-6">términos de uso</a>.</p>
+        <div class="plan-cta">
+          <a class="btn btn-lime btn-lg btn-block" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">Empezar con Chekash</a>
+          <p class="fine-dark">Verás el precio exacto en tu moneda e impuestos en Google Play antes de pagar. Se renueva solo hasta que canceles en Google Play → Pagos y suscripciones. Ver <a href="/Chekash/terminos-de-uso.html#sec-6">términos de uso</a>.</p>
         </div>
       </article>
     </div>
   </div>
 </section>
 
-<!-- ==================== SECCIÓN 7: PREGUNTAS FRECUENTES ==================== -->
-<section id="preguntas" aria-labelledby="faq-t">
-  <div class="wrap faq-grid">
-    <div class="faq-sticky">
-      <span class="eyebrow"><span class="dot"></span>Preguntas</span>
-      <h2 class="display" id="faq-t">Dudas frecuentes</h2>
-      <p class="lead" style="margin-bottom:20px">¿No encuentras lo que buscas? Escríbenos directo a <a href="mailto:appchekash@gmail.com" style="font-weight:700">appchekash@gmail.com</a>.</p>
-      <a class="btn btn-outline btn-md" href="/Chekash/privacy-policy.html">Política de privacidad</a>
+<!-- ==================== BAND 7: PREGUNTAS FRECUENTES (--receipt) ==================== -->
+<section class="band band-white" id="preguntas" aria-labelledby="faq-t">
+  <div class="wrap faq-spread">
+    <div class="faq-side">
+      <p class="kicker mono">07 · PREGUNTAS FRECUENTES</p>
+      <h2 class="display" id="faq-t">Respuestas claras.</h2>
+      <p class="lead">¿Tienes otra duda o sugerencia? Escríbenos directo a <a class="inline-link" href="mailto:appchekash@gmail.com">appchekash@gmail.com</a>.</p>
+      <a class="text-link" href="/Chekash/privacy-policy.html">
+        <span>Leer política de privacidad</span>
+        <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </a>
     </div>
 
-    <div class="faq-list">
+    <div class="faq-ledger">
       <details name="faq" open>
-        <summary>¿Cómo funcionan las Compras en equipo?<span class="faq-pm"><svg class="i"><use href="#i-plus"/></svg></span></summary>
-        <div class="faq-ans">
+        <summary><span>¿Cómo funcionan las Compras en equipo?</span><span class="faq-ic"><svg class="i"><use href="#i-plus"/></svg></span></summary>
+        <div class="faq-body">
           <p>Una persona con Premium crea una sesión desde el botón superior izquierdo del escáner y comparte un código de 6 dígitos (por WhatsApp o dictándolo). Hasta 2 invitados pueden unirse (3 teléfonos en total).</p>
           <p>Todo lo que escanea cada persona se suma en ~2 segundos al mismo carrito, muestra quién lo agregó, incluye un chat de texto en vivo y al finalizar cada miembro recibe su copia en el historial. No se comparten fotos.</p>
         </div>
       </details>
 
       <details name="faq">
-        <summary>¿Los invitados necesitan Premium para unirse a una compra en equipo?<span class="faq-pm"><svg class="i"><use href="#i-plus"/></svg></span></summary>
-        <div class="faq-ans">
+        <summary><span>¿Los invitados necesitan Premium para unirse a una compra en equipo?</span><span class="faq-ic"><svg class="i"><use href="#i-plus"/></svg></span></summary>
+        <div class="faq-body">
           <p>No. Solo quien crea la sala necesita Chekash Premium. Los invitados entran gratis con el código de 6 dígitos (si usan el plan gratis ven un anuncio con recompensa al entrar; si son Premium entran directo).</p>
         </div>
       </details>
 
       <details name="faq">
-        <summary>¿Dónde descargo Chekash?<span class="faq-pm"><svg class="i"><use href="#i-plus"/></svg></span></summary>
-        <div class="faq-ans">
-          <p>En Google Play buscando «Chekash: Escáner de precios» (desarrollador: Gámez Dev) o tocando el botón de esta página. Desde computadora, apunta tu teléfono al código QR del inicio.</p>
+        <summary><span>¿Dónde descargo Chekash?</span><span class="faq-ic"><svg class="i"><use href="#i-plus"/></svg></span></summary>
+        <div class="faq-body">
+          <p>En Google Play, buscando «Chekash: Escáner de precios» (desarrollador: Gámez Dev), usando el botón de esta página o escaneando el código QR del inicio desde tu computadora.</p>
         </div>
       </details>
 
       <details name="faq">
-        <summary>¿Puedo usar Chekash sin internet?<span class="faq-pm"><svg class="i"><use href="#i-plus"/></svg></span></summary>
-        <div class="faq-ans">
-          <p>Sin límites de conexión, solo con Premium: funciona sin internet usando la última tasa guardada y te avisa que no es la de hoy.</p>
-          <p>El plan gratis requiere conectarse cada cierto tiempo (por ejemplo tras 24 horas sin conexión o 10 productos agregados sin internet). Al conectarte sigues exactamente donde ibas sin perder nada.</p>
+        <summary><span>¿Puedo usar Chekash sin internet?</span><span class="faq-ic"><svg class="i"><use href="#i-plus"/></svg></span></summary>
+        <div class="faq-body">
+          <p>Sin límites de conexión, solo con Premium: usa la última tasa guardada y te avisa que no es la de hoy. El plan gratis pide reconectarse cada cierto tiempo (por ejemplo, tras 24 horas sin internet o 10 productos agregados sin conexión); al conectarte no pierdes lo que llevas.</p>
         </div>
       </details>
 
       <details name="faq">
-        <summary>¿De dónde sale la tasa de cambio?<span class="faq-pm"><svg class="i"><use href="#i-plus"/></svg></span></summary>
-        <div class="faq-ans">
-          <p>Del Banco Central de Venezuela (bcv.org.ve) y de ve.dolarapi.com para la tasa USDT. También puedes escribir tu propia tasa manual en Ajustes. Es informativa y puede diferir de la aplicada por un comercio o banco.</p>
+        <summary><span>¿De dónde sale la tasa de cambio?</span><span class="faq-ic"><svg class="i"><use href="#i-plus"/></svg></span></summary>
+        <div class="faq-body">
+          <p>Del sitio del Banco Central de Venezuela (bcv.org.ve) y de ve.dolarapi.com para la tasa USDT. También puedes escribir tu propia tasa manual en Ajustes. La tasa es informativa y puede diferir de la del comercio o tu banco.</p>
         </div>
       </details>
 
       <details name="faq">
-        <summary>¿Qué tan exacta es la lectura de precios?<span class="faq-pm"><svg class="i"><use href="#i-plus"/></svg></span></summary>
-        <div class="faq-ans">
-          <p>El reconocimiento de texto puede fallar con etiquetas borrosas, con brillo, varios precios o venta por kilo. Los totales son una estimación: revisa cada renglón y el total en la caja. El IVA solo se suma si lo activas tú.</p>
+        <summary><span>¿Qué tan exacta es la lectura de precios?</span><span class="faq-ic"><svg class="i"><use href="#i-plus"/></svg></span></summary>
+        <div class="faq-body">
+          <p>El reconocimiento de texto puede fallar con etiquetas borrosas, reflejos, varios precios juntos o precios por peso. El total es un estimado: revisa cada renglón y verifica el total en la caja. El IVA solo se suma si lo activas.</p>
         </div>
       </details>
 
       <details name="faq">
-        <summary>¿Qué es «Comparar con factura» y cuántas puedo comparar?<span class="faq-pm"><svg class="i"><use href="#i-plus"/></svg></span></summary>
-        <div class="faq-ans">
-          <p>Es una función de Premium. Fotografías la factura del súper (hasta 3 fotos si es larga), la IA transcribe los renglones y Chekash los compara en tu teléfono contra tu compra para señalar coincidencias, cobros de más, faltantes o renglones sin confirmar.</p>
-          <p>Incluye hasta 3 comparaciones por día (reintentar cuenta dentro de las 3; abrir comparaciones ya guardadas no consume cupo).</p>
+        <summary><span>¿Qué es «Comparar con factura» y cuántas puedo comparar?</span><span class="faq-ic"><svg class="i"><use href="#i-plus"/></svg></span></summary>
+        <div class="faq-body">
+          <p>Es una función de Chekash Premium. Desde el historial fotografías la factura del supermercado (hasta 3 fotos), la IA transcribe los renglones y Chekash los compara localmente en tu teléfono para detectar coincidencias, cobros de más, faltantes o líneas sin confirmar. Incluye hasta 3 comparaciones al día (los reintentos cuentan; volver a abrir una comparación ya guardada no consume cupo).</p>
         </div>
       </details>
 
       <details name="faq">
-        <summary>¿Guardan mis fotos?<span class="faq-pm"><svg class="i"><use href="#i-plus"/></svg></span></summary>
-        <div class="faq-ans">
-          <p>Las del escáner nunca: se procesan dentro de tu teléfono y se descartan al instante.</p>
-          <p>La única excepción es «Comparar con factura» (Premium): solo si tú aceptas el aviso, esas fotos pasan por un servidor de Chekash hacia OpenRouter (Google Gemini y Anthropic Claude, que pueden operar fuera de Venezuela). Chekash no las guarda y solo el texto leído queda en tu teléfono.</p>
+        <summary><span>¿Guardan mis fotos?</span><span class="faq-ic"><svg class="i"><use href="#i-plus"/></svg></span></summary>
+        <div class="faq-body">
+          <p>Las fotos del escáner jamás se guardan: se procesan dentro de tu teléfono y se descartan al instante. La única excepción es «Comparar con factura» (Premium), solo tras aceptar el aviso: las fotos pasan por un servidor de Chekash hacia OpenRouter (Google Gemini y Anthropic Claude, que pueden operar fuera de Venezuela) para leer y emparejar los renglones; Chekash no las almacena y solo queda el texto leído en tu teléfono.</p>
         </div>
       </details>
 
       <details name="faq">
-        <summary>¿Necesito una cuenta para usar la app?<span class="faq-pm"><svg class="i"><use href="#i-plus"/></svg></span></summary>
-        <div class="faq-ans">
+        <summary><span>¿Necesito una cuenta para usar la app?</span><span class="faq-ic"><svg class="i"><use href="#i-plus"/></svg></span></summary>
+        <div class="faq-body">
           <p>No. Chekash funciona sin cuenta y todos tus datos viven en tu teléfono. La cuenta y el respaldo en la nube son opcionales y forman parte de Premium.</p>
         </div>
       </details>
 
       <details name="faq">
-        <summary>¿Qué pasa si cancelo Premium?<span class="faq-pm"><svg class="i"><use href="#i-plus"/></svg></span></summary>
-        <div class="faq-ans">
+        <summary><span>¿Qué pasa si cancelo Premium?</span><span class="faq-ic"><svg class="i"><use href="#i-plus"/></svg></span></summary>
+        <div class="faq-body">
           <p>Vuelven los anuncios y los límites del plan gratis, pero tus datos no se borran: tu historial antiguo se conserva bloqueado y vuelve a abrirse si reactivas Premium. Se cancela en Google Play → Pagos y suscripciones.</p>
         </div>
       </details>
 
       <details name="faq">
-        <summary>¿Hay versión para iPhone?<span class="faq-pm"><svg class="i"><use href="#i-plus"/></svg></span></summary>
-        <div class="faq-ans">
+        <summary><span>¿Hay versión para iPhone?</span><span class="faq-ic"><svg class="i"><use href="#i-plus"/></svg></span></summary>
+        <div class="faq-body">
           <p>Por ahora Chekash está disponible solo para Android en Google Play.</p>
         </div>
       </details>
@@ -850,49 +769,49 @@
   </div>
 </section>
 
-<!-- ==================== CTA FINAL ==================== -->
-<section class="final-sec">
-  <div class="wrap">
-    <div class="final-card">
-      <span class="eyebrow eyebrow-dark"><span class="dot"></span>Gratis en Google Play</span>
-      <h2>Tu próxima compra, con la cuenta clara.</h2>
-      <p>Descarga Chekash en tu Android y lleva el control en dólares, euros y bolívares antes de llegar a la caja.</p>
-      <a class="btn btn-marker btn-lg" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">
+<!-- ==================== BAND 8: CIERRE POSTER Y COLOFÓN (--graphite) ==================== -->
+<section class="band band-graphite closing">
+  <div class="wrap closing-in">
+    <p class="kicker kicker-lime mono">GRATIS EN GOOGLE PLAY · ANDROID</p>
+    <h2 class="closing-title">Tu próxima compra, con la cuenta <em>clara.</em></h2>
+    <div class="closing-actions">
+      <a class="btn btn-lime btn-xl" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">
         <svg class="i i-fill" aria-hidden="true"><use href="#i-play"/></svg>
-        Disponible en Google Play
+        <span>Descargar Chekash gratis</span>
       </a>
-      <span class="fine">Gratis para empezar · Solo para Android</span>
+      <span class="closing-meta mono">Gratis para empezar · Premium opcional</span>
     </div>
   </div>
 </section>
 
 </main>
 
-<!-- ==================== FOOTER ==================== -->
+<!-- ==================== FOOTER EDITORIAL (--graphite) ==================== -->
 <footer class="site-footer">
   <div class="wrap">
     <div class="foot-grid">
       <div class="foot-brand">
-        <a class="brand" href="#" aria-label="Chekash, inicio">
+        <a class="brand brand-dark" href="#" aria-label="Chekash, inicio">
           <svg aria-hidden="true"><use href="#logo"/></svg>
           <span class="wordmark">chekash<i>.</i></span>
         </a>
         <p>Escáner de precios, compras en equipo y comparador de facturas con IA para tus compras en dólares, euros y bolívares.</p>
       </div>
+
       <div class="foot-cols">
         <div>
-          <h4>Chekash</h4>
+          <h4 class="mono">CHEKASH</h4>
           <ul>
+            <li><a href="#escaner">Escáner</a></li>
             <li><a href="#equipo">Compras en equipo</a></li>
             <li><a href="#factura">Factura con IA</a></li>
-            <li><a href="#funciones">Funciones</a></li>
             <li><a href="#calculadora">Calculadora</a></li>
             <li><a href="#planes">Planes</a></li>
             <li><a href="#preguntas">Preguntas</a></li>
           </ul>
         </div>
         <div>
-          <h4>Legal</h4>
+          <h4 class="mono">LEGAL</h4>
           <ul>
             <li><a href="/Chekash/privacy-policy.html">Política de privacidad</a></li>
             <li><a href="/Chekash/terminos-de-uso.html">Términos de uso</a></li>
@@ -900,7 +819,7 @@
           </ul>
         </div>
         <div>
-          <h4>Descarga y contacto</h4>
+          <h4 class="mono">DESCARGA Y CONTACTO</h4>
           <ul>
             <li><a href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">Google Play</a></li>
             <li><a href="mailto:appchekash@gmail.com">appchekash@gmail.com</a></li>
@@ -909,9 +828,10 @@
         </div>
       </div>
     </div>
+
     <div class="foot-base">
       <span>© 2026 Gámez Dev. Chekash es una ayuda para calcular: revisa siempre el total en la caja.</span>
-      <span>Hecho en Venezuela</span>
+      <span class="mono">HECHO EN VENEZUELA</span>
     </div>
   </div>
 </footer>
@@ -922,10 +842,10 @@
     <b>Chekash para Android</b>
     <small>Gratis en Google Play</small>
   </div>
-  <a class="btn btn-marker btn-sm" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">Descargar</a>
+  <a class="btn btn-lime btn-sm" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">Descargar</a>
 </div>
 
-<script src="chekash.js?v=20261212" defer></script>
-<script src="calculadora.js?v=20261212" defer></script>
+<script src="chekash.js?v=20261213-v9b" defer></script>
+<script src="calculadora.js?v=20261213-v9b" defer></script>
 </body>
 </html>

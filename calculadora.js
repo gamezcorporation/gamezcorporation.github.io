@@ -39,7 +39,8 @@
 
   /* ---- Pantalla v7 (fiel a ManualEntryScreen.kt) ---- */
   const ic = (id, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><use href="#${id}"/></svg>`;
-  root.innerHTML = `<div class="pc-bezel"><div class="pc-screen">
+  root.innerHTML = `<div class="pc-bezel"><span class="hw-btn hw-vol" aria-hidden="true"></span><span class="hw-btn hw-pwr" aria-hidden="true"></span><div class="pc-screen" data-calc-mode="unit">
+    <div class="app-status pc-status"><span>2:15</span><span class="app-punch" aria-hidden="true"></span><span class="app-sys" aria-hidden="true"><span class="app-sig"><i></i><i></i><i></i><i></i></span><span class="app-bat"></span></span></div>
     <div class="hd"><span class="rb">${ic('i-back')}</span><h3>Escribir precio</h3><span class="rb">${ic('i-edit')}</span></div>
     <p class="q">¿Cómo viene el precio?</p>
     <div class="sg big" role="group" aria-label="Cómo viene el precio"><button type="button" data-mode="unit">Por unidad</button><button type="button" data-mode="kilo">Por kilo</button></div>
@@ -52,6 +53,7 @@
     <div class="qty" data-unit><span>Cantidad</span><div class="st"><button type="button" data-q="-1" aria-label="Menos">${ic('i-minus')}</button><b data-qty></b><button type="button" data-q="1" aria-label="Más" class="pl">${ic('i-plus')}</button></div></div>
     <div class="kp" data-kp></div>
     <button type="button" class="add" data-add></button>
+    <div class="phone-home-bar pc-home" aria-hidden="true"><span></span></div>
     <p class="toast" data-toast role="status" aria-live="polite"></p>
   </div></div>`;
   const kp = $('[data-kp]');
@@ -64,6 +66,8 @@
 
   const update = () => {
     const c = calc(), kilo = c.kilo, f = st.foreign;
+    const scr = q('.pc-screen');
+    if (scr) scr.dataset.calcMode = st.mode;
     qa('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === st.mode));
     qa('[data-kilo]').forEach(e => e.hidden = !kilo);
     qa('[data-unit]').forEach(e => e.hidden = kilo);

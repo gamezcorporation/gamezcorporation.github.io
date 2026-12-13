@@ -1,37 +1,11 @@
-/* Chekash.com · Interacciones v7 (sin dependencias) */
+/* Chekash.com · Interacciones v9 (sin dependencias) */
 (() => {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-  /* ---- 1. Tema Claro / Oscuro (Claro por defecto como la app) ---- */
-  const root = document.documentElement;
-  const savedTheme = localStorage.getItem('chekash-theme');
-  if (savedTheme === 'dark' || savedTheme === 'light') {
-    root.dataset.theme = savedTheme;
-  } else {
-    root.dataset.theme = 'light';
-  }
-  const themeBtn = $('[data-theme-toggle]');
-  if (themeBtn) {
-    const syncThemeLabel = () => {
-      const dark = root.dataset.theme === 'dark';
-      themeBtn.setAttribute('aria-label', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
-      themeBtn.setAttribute('title', dark ? 'Modo claro' : 'Modo oscuro');
-    };
-    syncThemeLabel();
-    themeBtn.addEventListener('click', () => {
-      root.classList.add('theme-switching');
-      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      localStorage.setItem('chekash-theme', root.dataset.theme);
-      syncThemeLabel();
-      void root.offsetWidth;
-      requestAnimationFrame(() => root.classList.remove('theme-switching'));
-    });
-  }
-
-  /* ---- 2. Menú móvil accesible ---- */
-  const navIn = $('.nav-in');
+  /* ---- 1. Menú móvil accesible ---- */
+  const navIn = $('.topbar-in');
   const toggle = $('.nav-toggle');
   const panel = $('#nav-panel');
   const setMenu = open => {
@@ -69,46 +43,210 @@
   let liveRate = 939.32;
   let liveDate = 'Hoy';
 
-  /* ---- 5. Teléfono del Hero interactivo (Dólares / Bolívares + tasa en vivo) ---- */
-  const heroItems = [
-    { name: 'Harina PAN 1 kg', usd: 1.45 },
-    { name: 'Aceite 1 L', usd: 3.10 },
-    { name: 'Café 250 g', usd: 3.80 }
+  /* ---- 5. Teléfono del Hero interactivo + animación coreografiada producto por producto ---- */
+  const heroCatalog = [
+    { name: 'Harina PAN 1 kg', tag: 'HARINA P.A.N. 1 KG', usd: 1.45, scale: false },
+    { name: 'Aceite 1 L', tag: 'ACEITE VEGETAL 1 L', usd: 3.10, scale: false },
+    { name: 'Queso Guayanes', tag: 'QUESO GUAYANES KG', usd: 2.65, scale: true, weight: '0,555 kg', perKgUsd: 4.77 },
+    { name: 'Café 250 g', tag: 'CAFÉ MOLIDO 250 G', usd: 3.80, scale: false }
   ];
   let heroMode = 'usd';
+  let scannedCount = 0; // cuántos productos ya están en el carrito de la demo (0..4)
+  let activeStep = 0;   // índice del producto actual en el visor (0..3)
+  let displayedTotalUsd = 0;
+  let totalAnimFrame = 0;
+  let demoTimers = [];
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const vfEl = $('[data-hero-vf]');
+  const vfStageEl = $('[data-vf-stage]');
+  const vfTagEl = $('[data-vf-tag]');
+  const vfNameEl = $('[data-vf-name]');
+  const vfMetaEl = $('[data-vf-meta]');
+  const vfPriceEl = $('[data-vf-price]');
+  const vfToastTxtEl = $('[data-vf-toast-txt]');
+  const heroListEl = $('[data-hero-list]');
+  const heroCountEl = $('[data-hero-count]');
+  const heroTotalEl = $('[data-hero-total]');
+  const heroEqEl = $('[data-hero-eq]');
+  const heroTotalBox = $('[data-hero-total-box]');
+  const demoStepBtns = $$('[data-demo-step]');
+
+  const fmtPrice = usd => heroMode === 'usd' ? '$' + fmt(usd) : 'Bs. ' + fmt(usd * liveRate);
+  const fmtSub = usd => heroMode === 'usd' ? 'Bs. ' + fmt(usd * liveRate) : '$' + fmt(usd);
+
+  const paintTotal = usd => {
+    const bs = usd * liveRate;
+    if (heroMode === 'usd') {
+      if (heroTotalEl) heroTotalEl.textContent = '$' + fmt(usd);
+      if (heroEqEl) heroEqEl.textContent = '≈ Bs. ' + fmt(bs);
+    } else {
+      if (heroTotalEl) heroTotalEl.textContent = 'Bs. ' + fmt(bs);
+      if (heroEqEl) heroEqEl.textContent = '≈ $' + fmt(usd);
+    }
+  };
+
+  const animateTotalTo = targetUsd => {
+    cancelAnimationFrame(totalAnimFrame);
+    if (reducedMotion) {
+      displayedTotalUsd = targetUsd;
+      paintTotal(targetUsd);
+      return;
+    }
+    const startUsd = displayedTotalUsd;
+    const t0 = performance.now();
+    const dur = 440;
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      displayedTotalUsd = startUsd + (targetUsd - startUsd) * ease;
+      paintTotal(displayedTotalUsd);
+      if (p < 1) totalAnimFrame = requestAnimationFrame(tick);
+      else displayedTotalUsd = targetUsd;
+    };
+    totalAnimFrame = requestAnimationFrame(tick);
+  };
+
+  const renderViewfinderTag = idx => {
+    const it = heroCatalog[idx];
+    if (!it) return;
+    if (vfNameEl) vfNameEl.textContent = it.tag;
+    if (vfPriceEl) vfPriceEl.textContent = fmtPrice(it.usd);
+    if (vfToastTxtEl) vfToastTxtEl.textContent = '+' + fmtPrice(it.usd);
+    if (vfMetaEl) {
+      if (it.scale) {
+        const pk = heroMode === 'usd' ? '$' + fmt(it.perKgUsd) + '/kg' : 'Bs. ' + fmt(it.perKgUsd * liveRate) + '/kg';
+        vfMetaEl.innerHTML = `<span>PESO ${it.weight}</span><span>${pk}</span>`;
+        vfMetaEl.hidden = false;
+      } else {
+        vfMetaEl.hidden = true;
+      }
+    }
+    if (vfTagEl) vfTagEl.classList.toggle('is-scale', Boolean(it.scale));
+    demoStepBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.demoStep) === idx)));
+  };
+
+  const renderHeroList = (animateNewest = false) => {
+    if (!heroListEl) return;
+    const items = heroCatalog.slice(0, scannedCount);
+    if (heroCountEl) {
+      heroCountEl.textContent = scannedCount === 0
+        ? 'Apunta un precio'
+        : `${scannedCount} ${scannedCount === 1 ? 'producto' : 'productos'}`;
+    }
+    // Mantiene siempre 3 filas visibles como máximo (cero saltos de altura del teléfono)
+    const visible = items.slice(-3);
+    const newestIdx = visible.length - 1;
+    if (!visible.length) {
+      heroListEl.innerHTML = `<div class="app-empty"><span class="app-empty-ic"><svg class="i"><use href="#i-camera"/></svg></span><span>Escaneando el primer producto…</span></div>`;
+      return;
+    }
+    heroListEl.innerHTML = visible.map((it, i) => {
+      const isNew = i === newestIdx;
+      return `<div class="app-item${isNew ? ' hi' : ''}${isNew && animateNewest ? ' is-pop' : ''}">
+        <span class="app-item-ck"><svg class="i"><use href="#i-check"/></svg></span>
+        <div class="app-item-t"><b>${it.name}</b><small class="num">${fmtSub(it.usd)}</small></div>
+        <span class="app-item-p num">${fmtPrice(it.usd)}</span>
+      </div>`;
+    }).join('');
+  };
+
   const renderHeroPhone = () => {
     const rateEl = $('[data-hero-rate]');
     const dateEl = $('[data-hero-date]');
     if (rateEl) rateEl.textContent = `BCV ${fmt(liveRate)}`;
     if (dateEl) dateEl.textContent = liveDate === 'Hoy' ? 'Tasa del día' : `Actualizado ${liveDate}`;
+    renderViewfinderTag(activeStep);
+    renderHeroList(false);
+    const targetUsd = heroCatalog.slice(0, scannedCount).reduce((s, it) => s + it.usd, 0);
+    displayedTotalUsd = targetUsd;
+    paintTotal(targetUsd);
+  };
 
-    const rows = $$('[data-hero-item]');
-    rows.forEach((row, idx) => {
-      const it = heroItems[idx];
-      if (!it) return;
-      const bs = it.usd * liveRate;
-      const main = $('[data-item-main]', row);
-      const sub = $('[data-item-sub]', row);
-      if (heroMode === 'usd') {
-        if (main) main.textContent = '$' + fmt(it.usd);
-        if (sub) sub.textContent = 'Bs. ' + fmt(bs);
-      } else {
-        if (main) main.textContent = 'Bs. ' + fmt(bs);
-        if (sub) sub.textContent = '$' + fmt(it.usd);
+  const clearDemoTimers = () => {
+    demoTimers.forEach(id => clearTimeout(id));
+    demoTimers = [];
+  };
+  const later = (ms, fn) => { const id = setTimeout(fn, ms); demoTimers.push(id); };
+
+  const setVfState = state => {
+    if (!vfEl) return;
+    vfEl.dataset.state = state;
+  };
+
+  const runScanStep = idx => {
+    clearDemoTimers();
+    activeStep = idx;
+    if (idx === 0 && scannedCount >= heroCatalog.length) {
+      scannedCount = 0;
+      renderHeroList(false);
+      animateTotalTo(0);
+    }
+    renderViewfinderTag(idx);
+
+    // Fase 1: entra la etiqueta del producto al visor
+    setVfState('enter');
+    if (vfStageEl) {
+      vfStageEl.classList.remove('in', 'out');
+      void vfStageEl.offsetWidth;
+      vfStageEl.classList.add('in');
+    }
+
+    // Fase 2: el láser escanea la etiqueta
+    later(320, () => setVfState('scan'));
+
+    // Fase 3: encuadre se fija en verde Chekash sobre el precio
+    later(1080, () => setVfState('lock'));
+
+    // Fase 4: el producto entra en "Compra de hoy" y el Total rueda suavemente
+    later(1520, () => {
+      setVfState('added');
+      scannedCount = Math.max(scannedCount, idx + 1);
+      renderHeroList(true);
+      const targetUsd = heroCatalog.slice(0, scannedCount).reduce((s, it) => s + it.usd, 0);
+      animateTotalTo(targetUsd);
+      if (heroTotalBox) {
+        heroTotalBox.classList.remove('pulse');
+        void heroTotalBox.offsetWidth;
+        heroTotalBox.classList.add('pulse');
       }
     });
-    const totalUsd = heroItems.reduce((s, it) => s + it.usd, 0);
-    const totalBs = totalUsd * liveRate;
-    const big = $('[data-hero-total]');
-    const eq = $('[data-hero-eq]');
-    if (heroMode === 'usd') {
-      if (big) big.textContent = '$' + fmt(totalUsd);
-      if (eq) eq.textContent = '≈ Bs. ' + fmt(totalBs);
-    } else {
-      if (big) big.textContent = 'Bs. ' + fmt(totalBs);
-      if (eq) eq.textContent = '≈ $' + fmt(totalUsd);
-    }
+
+    // Fase 5: sale la etiqueta hacia la izquierda y entra el siguiente producto
+    const holdMs = idx === heroCatalog.length - 1 ? 3900 : 2850;
+    later(holdMs, () => {
+      if (vfStageEl) {
+        vfStageEl.classList.remove('in');
+        vfStageEl.classList.add('out');
+      }
+      setVfState('idle');
+    });
+
+    later(holdMs + 380, () => {
+      const next = (idx + 1) % heroCatalog.length;
+      runScanStep(next);
+    });
   };
+
+  demoStepBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.demoStep) || 0;
+      if (reducedMotion) {
+        activeStep = idx;
+        scannedCount = idx + 1;
+        setVfState('lock');
+        renderHeroPhone();
+        return;
+      }
+      scannedCount = idx;
+      const baseUsd = heroCatalog.slice(0, scannedCount).reduce((s, it) => s + it.usd, 0);
+      displayedTotalUsd = baseUsd;
+      renderHeroList(false);
+      paintTotal(baseUsd);
+      runScanStep(idx);
+    });
+  });
+
   $$('[data-hero-cur]').forEach(btn => {
     btn.addEventListener('click', () => {
       heroMode = btn.dataset.heroCur;
@@ -116,6 +254,20 @@
       renderHeroPhone();
     });
   });
+
+  const startHeroDemo = () => {
+    if (reducedMotion) {
+      activeStep = 2;
+      scannedCount = 3;
+      setVfState('lock');
+      renderHeroPhone();
+    } else {
+      scannedCount = 0;
+      displayedTotalUsd = 0;
+      renderHeroPhone();
+      runScanStep(0);
+    }
+  };
 
   /* ---- 6. Simulador interactivo de Compras en equipo (#equipo) ---- */
   const teamExtras = [
@@ -143,9 +295,9 @@
       }
       const ex = teamExtras[teamStep++];
       const li = document.createElement('li');
-      li.className = 'tc-row';
+      li.className = 'st-row';
       li.dataset.extra = '1';
-      li.innerHTML = `<span class="tc-av ${ex.cls}">${ex.av}</span><span class="tc-who">${ex.who}</span><span class="tc-prod">${ex.prod}</span><span class="tc-price num">$${fmt(ex.price)}</span>`;
+      li.innerHTML = `<span class="st-av ${ex.cls}">${ex.av}</span><span class="st-who">${ex.who}</span><span class="st-prod">${ex.prod}</span><span class="st-price mono">$${fmt(ex.price)}</span>`;
       teamRows.appendChild(li);
       teamTotal += ex.price;
       teamTotalEl.textContent = '$' + fmt(teamTotal);
@@ -155,9 +307,11 @@
   }
 
   /* ---- 7. Interacción en Factura con IA (#factura) ---- */
+  const clearRcHot = () => $$('[data-rc]').forEach(el => el.classList.remove('is-hot'));
   $$('[data-ia-link]').forEach(row => {
     const targets = row.dataset.iaLink.split(',');
     const highlight = on => {
+      if (on) clearRcHot();
       targets.forEach(id => {
         const el = $(`[data-rc="${id}"]`);
         if (el) el.classList.toggle('is-hot', on);
@@ -167,6 +321,7 @@
     row.addEventListener('mouseleave', () => highlight(false));
     row.addEventListener('focus', () => highlight(true));
     row.addEventListener('blur', () => highlight(false));
+    row.addEventListener('click', () => highlight(true));
   });
 
   /* ---- 8. Bento interactivo: Por kilo ---- */
@@ -258,7 +413,7 @@
     }, { threshold: 0.1 }).observe(heroCta);
   }
 
-  renderHeroPhone();
+  startHeroDemo();
   renderKilo();
   renderBudget();
 })();
