@@ -56,7 +56,6 @@
   let displayedTotalUsd = 0;
   let totalAnimFrame = 0;
   let demoTimers = [];
-  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const vfEl = $('[data-hero-vf]');
   const vfStageEl = $('[data-vf-stage]');
@@ -88,11 +87,6 @@
 
   const animateTotalTo = targetUsd => {
     cancelAnimationFrame(totalAnimFrame);
-    if (reducedMotion) {
-      displayedTotalUsd = targetUsd;
-      paintTotal(targetUsd);
-      return;
-    }
     const startUsd = displayedTotalUsd;
     const t0 = performance.now();
     const dur = 440;
@@ -231,13 +225,6 @@
   demoStepBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.demoStep) || 0;
-      if (reducedMotion) {
-        activeStep = idx;
-        scannedCount = idx + 1;
-        setVfState('lock');
-        renderHeroPhone();
-        return;
-      }
       scannedCount = idx;
       const baseUsd = heroCatalog.slice(0, scannedCount).reduce((s, it) => s + it.usd, 0);
       displayedTotalUsd = baseUsd;
@@ -256,17 +243,10 @@
   });
 
   const startHeroDemo = () => {
-    if (reducedMotion) {
-      activeStep = 2;
-      scannedCount = 3;
-      setVfState('lock');
-      renderHeroPhone();
-    } else {
-      scannedCount = 0;
-      displayedTotalUsd = 0;
-      renderHeroPhone();
-      runScanStep(0);
-    }
+    scannedCount = 0;
+    displayedTotalUsd = 0;
+    renderHeroPhone();
+    runScanStep(0);
   };
 
   /* ---- 6. Simulador interactivo de Compras en equipo (#equipo) ---- */

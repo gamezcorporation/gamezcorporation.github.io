@@ -1262,7 +1262,3 @@ p.lead.lead-lime { color: rgba(7, 17, 11, 0.82); }
 .mob-bar b { display: block; font-size: 14px; font-weight: 800; }
 .mob-bar small { font-size: 11.5px; color: var(--on-dark-muted); }
 @media (min-width: 960px) { .mob-bar { display: none; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .vf-laser, .app-item.is-pop, .app-total.pulse, .st-row { animation: none; }
-}
