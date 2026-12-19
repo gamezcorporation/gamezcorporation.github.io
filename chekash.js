@@ -359,18 +359,28 @@
   const planPer = $('[data-plan-per]');
   const planNote = $('[data-plan-note]');
   const planSave = $('[data-plan-save]');
+  const planVes = $('[data-plan-ves]');
+  const planCta = $('[data-plan-cta]');
+  let planYearly = true;
+  const renderPlanVes = () => {
+    if (!planVes) return;
+    const usd = planYearly ? 19.99 : 2.99;
+    planVes.textContent = liveRate > 0 ? `≈ Bs. ${fmt(usd * liveRate)} a tasa BCV` : '';
+  };
   $$('[data-plan]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const yearly = btn.dataset.plan === 'year';
+      planYearly = btn.dataset.plan === 'year';
       $$('[data-plan]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-      if (planPrice) planPrice.textContent = yearly ? '19,99' : '2,99';
-      if (planPer) planPer.textContent = yearly ? '/ año' : '/ mes';
-      if (planNote) planNote.textContent = yearly
-        ? '≈ USD 1,67 al mes · se cobra una vez al año'
-        : 'Se cobra cada mes · cancelas cuando quieras';
-      if (planSave) planSave.textContent = yearly
+      if (planPrice) planPrice.textContent = planYearly ? '19,99' : '2,99';
+      if (planPer) planPer.textContent = planYearly ? '/ año' : '/ mes';
+      if (planNote) planNote.textContent = planYearly
+        ? '≈ USD 1,67 al mes · pago único por 365 días'
+        : 'Pago único por 30 días · sin renovación automática';
+      if (planSave) planSave.textContent = planYearly
         ? 'Ahorras 44 % frente al plan mensual'
         : 'Con el plan anual ahorras 44 %';
+      if (planCta) planCta.setAttribute('href', planYearly ? 'premium/?plan=yearly' : 'premium/?plan=monthly');
+      renderPlanVes();
     });
   });
 
@@ -381,6 +391,7 @@
       if (e.detail.fecha) liveDate = e.detail.fecha;
       renderHeroPhone();
       renderKilo();
+      renderPlanVes();
     }
   });
 
@@ -396,4 +407,5 @@
   startHeroDemo();
   renderKilo();
   renderBudget();
+  renderPlanVes();
 })();

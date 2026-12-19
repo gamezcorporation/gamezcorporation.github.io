@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Chekash Admin — Verificación de pagos</title>
+<meta name="theme-color" content="#080D0A">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/css/premium.css?v=20261219">
+</head>
+<body>
+<header class="pm-header">
+  <div class="wrap-narrow pm-header-in">
+    <a class="brand" href="../premium/">
+      <span>chekash<i>.</i> admin</span>
+    </a>
+    <div class="pm-header-actions">
+      <button class="btn btn-outline btn-sm" id="admin-refresh" type="button" hidden>Actualizar</button>
+      <button class="btn btn-outline btn-sm" id="admin-logout" type="button" hidden>Salir</button>
+    </div>
+  </div>
+</header>
+
+<main class="pm-main">
+  <div class="wrap-narrow">
+    <div id="admin-alert" class="alert" hidden></div>
+
+    <section class="card" id="admin-login-card" style="max-width:440px;margin-inline:auto">
+      <h1 class="card-title">Panel de respaldo</h1>
+      <p class="card-sub">Acceso restringido a administradores con rol verificado en Supabase.</p>
+      <form id="admin-login-form" class="form-grid">
+        <div class="field">
+          <label for="adm-email">Correo administrador</label>
+          <input id="adm-email" type="email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="adm-pass">Contraseña</label>
+          <input id="adm-pass" type="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-lime btn-block" id="adm-login-btn">Entrar</button>
+      </form>
+    </section>
+
+    <section id="admin-panel" hidden>
+      <div class="inline-actions" style="margin-bottom:18px;margin-top:0">
+        <h1 class="card-title" style="font-size:1.5rem">Solicitudes de pago</h1>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-lime btn-sm" data-filter="pending">Pendientes</button>
+          <button type="button" class="btn btn-outline btn-sm" data-filter="approved">Aprobadas</button>
+          <button type="button" class="btn btn-outline btn-sm" data-filter="rejected">Rechazadas</button>
+          <button type="button" class="btn btn-outline btn-sm" data-filter="all">Todas</button>
+        </div>
+      </div>
+      <div id="admin-list" class="admin-table"></div>
+    </section>
+  </div>
+</main>
+
+<script type="module" src="../assets/js/admin-app.js?v=20261219"></script>
+</body>
+</html>

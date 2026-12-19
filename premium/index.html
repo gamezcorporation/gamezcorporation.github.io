@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chekash Premium — Activar plan en la web</title>
+<meta name="description" content="Activa o renueva Chekash Premium con Pago Móvil (Bs. a tasa BCV) o Binance Pay (USDT).">
+<meta name="theme-color" content="#080D0A">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/css/premium.css?v=20261219">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="260" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#68ED24"/>
+      <stop offset="1" stop-color="#39C900"/>
+    </linearGradient>
+  </defs>
+  <symbol id="logo" viewBox="0 0 260 260"><rect width="260" height="260" rx="58" fill="url(#lg)"/><path d="M77 53H177V220L160 204L143 220L126 204L109 220L92 204L77 220Z" fill="#fff"/><rect x="103" y="77" width="47" height="11" rx="5.5" fill="#d0d0ca"/><path d="M96 135L125 163L185 91" fill="none" stroke="#101b16" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><circle cx="190" cy="84" r="35" fill="#ffca28"/><circle cx="190" cy="84" r="29.25" fill="#ffca28" stroke="#e9b41d" stroke-width="1.5"/><path fill="#172017" stroke="none" d="m189.12,101.69h2.29v-3.35c6.34,-0.32 10.09,-3.47 10.09,-8.57 0,-4.53 -3.18,-7.27 -8.66,-8.47l-1.43,-0.34v-6.06c1.98,0.3 3.1,1.43 3.26,3.18h6.46c-0.06,-4.95 -3.79,-8.42 -9.71,-8.8v-3.35h-2.29v3.35c-5.83,0.4 -9.88,3.81 -9.88,8.74 0,4.27 2.97,6.72 7.86,7.85l2.02,0.48v6.38c-2.46,-0.3 -4.04,-1.68 -4.17,-4.09h-6.46c0.1,6.19 4.19,9.39 10.63,9.71zM191.41,92.71v-5.81c2.23,0.67 3.29,1.49 3.29,2.86 0,1.52 -1.24,2.65 -3.29,2.95zM189.12,80.4c-1.81,-0.57 -2.93,-1.39 -2.93,-2.84 0,-1.35 0.99,-2.38 2.93,-2.67z"/></symbol>
+</svg>
+
+<header class="pm-header">
+  <div class="wrap pm-header-in">
+    <a class="brand" href="../">
+      <svg aria-hidden="true"><use href="#logo"/></svg>
+      <span>chekash<i>.</i></span>
+    </a>
+    <div class="pm-header-actions">
+      <span class="pm-user-chip" id="user-chip" hidden></span>
+      <button class="btn btn-outline btn-sm" id="btn-logout" type="button" hidden>Cerrar sesión</button>
+      <a class="btn btn-outline btn-sm" href="../" id="btn-back-home">Inicio</a>
+    </div>
+  </div>
+</header>
+
+<main class="pm-main">
+  <div class="wrap">
+    <div class="pm-hero">
+      <p class="kicker mono">CHEKASH PREMIUM · PAGO ÚNICO SIN RENOVACIÓN AUTOMÁTICA</p>
+      <h1>Activa tu plan en minutos.</h1>
+      <p>Paga con Pago Móvil (a tasa BCV vigente) o Binance Pay (USDT), sin comisiones ni cargos automáticos. Una vez verificado, solo inicia sesión en la app Android con tu mismo correo.</p>
+    </div>
+
+    <div id="global-alert" class="alert" hidden></div>
+
+    <div class="pm-grid">
+      <!-- COLUMNA IZQUIERDA: Selector de plan + tasa BCV -->
+      <aside class="card" aria-label="Resumen de plan">
+        <h2 class="card-title">1. Elige tu plan</h2>
+        <p class="card-sub">Los pagos son prepagados. Si renuevas antes de vencer, tus días se suman.</p>
+
+        <div class="plan-list" role="group" aria-label="Planes disponibles">
+          <button type="button" class="plan-option" data-plan-select="yearly" aria-pressed="true">
+            <div class="plan-option-top">
+              <span class="plan-option-name">Anual · 365 días</span>
+              <span class="badge badge-lime">Ahorra 44 %</span>
+            </div>
+            <div class="plan-price-usd mono" id="price-usd-yearly">USD 19,99 <small>/ año</small></div>
+            <div class="plan-price-ves mono" id="price-ves-yearly">Calculando tasa BCV…</div>
+          </button>
+
+          <button type="button" class="plan-option" data-plan-select="monthly" aria-pressed="false">
+            <div class="plan-option-top">
+              <span class="plan-option-name">Mensual · 30 días</span>
+              <span class="badge badge-muted">Flexible</span>
+            </div>
+            <div class="plan-price-usd mono" id="price-usd-monthly">USD 2,99 <small>/ mes</small></div>
+            <div class="plan-price-ves mono" id="price-ves-monthly">Calculando tasa BCV…</div>
+          </button>
+        </div>
+
+        <div class="bcv-box mono" id="bcv-box">
+          Cargando tasa BCV oficial vigente…
+        </div>
+
+        <ul class="perk-list">
+          <li>Sin anuncios en toda la app</li>
+          <li>Compras en equipo (hasta 3 teléfonos en vivo)</li>
+          <li>Hasta 3 facturas al día con IA</li>
+          <li>Historial completo, PDF y Excel (CSV)</li>
+          <li>Memoria de precios completa</li>
+          <li>Respaldo en la nube y uso sin señal</li>
+        </ul>
+      </aside>
+
+      <!-- COLUMNA DERECHA: Auth / Confirmación / Estado y Checkout -->
+      <section class="card" aria-live="polite">
+        <div id="view-loading">
+          <p class="card-sub"><span class="spinner" aria-hidden="true"></span> Cargando tu cuenta…</p>
+        </div>
+
+        <!-- VISTA A: Login / Registro / Recuperación -->
+        <div id="view-auth" hidden>
+          <h2 class="card-title">2. Tu cuenta de Chekash</h2>
+          <p class="card-sub">Usa el mismo correo con el que iniciarás sesión en la app Android.</p>
+
+          <div class="tabs" role="tablist" aria-label="Acceso a cuenta" id="auth-tabs">
+            <button type="button" class="tab-btn" role="tab" id="tab-register" aria-selected="true">Crear cuenta</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-login" aria-selected="false">Iniciar sesión</button>
+          </div>
+
+          <div id="auth-alert" class="alert" hidden></div>
+
+          <form id="form-register" class="form-grid">
+            <div class="field">
+              <label for="reg-email">Correo electrónico</label>
+              <input id="reg-email" type="email" autocomplete="email" placeholder="tu-correo@gmail.com" required>
+            </div>
+            <div class="field">
+              <label for="reg-password">Contraseña</label>
+              <input id="reg-password" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres, letras y números" required>
+            </div>
+            <button type="submit" class="btn btn-lime btn-block" id="btn-reg-submit">Crear cuenta y continuar</button>
+            <p class="field-hint">Te enviaremos un correo de confirmación antes de mostrarte los datos de pago.</p>
+          </form>
+
+          <form id="form-login" class="form-grid" hidden>
+            <div class="field">
+              <label for="login-email">Correo electrónico</label>
+              <input id="login-email" type="email" autocomplete="email" placeholder="tu-correo@gmail.com" required>
+            </div>
+            <div class="field">
+              <label for="login-password">Contraseña</label>
+              <input id="login-password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+            </div>
+            <button type="submit" class="btn btn-lime btn-block" id="btn-login-submit">Iniciar sesión</button>
+            <div class="inline-actions">
+              <button type="button" class="btn-link" id="btn-open-forgot">¿Olvidaste tu clave?</button>
+            </div>
+          </form>
+
+          <!-- Recuperación de clave en 3 pasos (OTP de 6 dígitos compatible con Android) -->
+          <div id="forgot-panel" hidden>
+            <div class="divider"></div>
+            <h3 class="card-title">Recuperar contraseña</h3>
+            <p class="card-sub" id="forgot-step-desc">Te enviaremos un código de 6 dígitos a tu correo.</p>
+
+            <form id="form-forgot-request" class="form-grid">
+              <div class="field">
+                <label for="forgot-email">Correo electrónico</label>
+                <input id="forgot-email" type="email" autocomplete="email" required placeholder="tu-correo@gmail.com">
+              </div>
+              <button type="submit" class="btn btn-lime btn-block" id="btn-forgot-send">Enviar código</button>
+            </form>
+
+            <form id="form-forgot-verify" class="form-grid" hidden>
+              <div class="field">
+                <label for="forgot-code">Código de 6 dígitos</label>
+                <input id="forgot-code" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="123456" required class="mono">
+              </div>
+              <button type="submit" class="btn btn-lime btn-block" id="btn-forgot-verify">Verificar código</button>
+            </form>
+
+            <form id="form-forgot-password" class="form-grid" hidden>
+              <div class="field">
+                <label for="forgot-new-pass">Nueva contraseña</label>
+                <input id="forgot-new-pass" type="password" minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres, letras y números" required>
+              </div>
+              <button type="submit" class="btn btn-lime btn-block" id="btn-forgot-save">Guardar nueva contraseña</button>
+            </form>
+
+            <div class="inline-actions">
+              <button type="button" class="btn-link" id="btn-forgot-back">Volver a iniciar sesión</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- VISTA B: Espera de confirmación de correo (gate obligatorio antes de pagar) -->
+        <div id="view-confirm-email" hidden>
+          <span class="badge badge-amber">Paso obligatorio antes de pagar</span>
+          <h2 class="card-title" style="margin-top:10px">Confirma tu correo electrónico</h2>
+          <p class="card-sub">Enviamos un correo a <strong id="confirm-email-target"></strong>. Revisa tu bandeja principal y también <strong>Spam / Promociones</strong>.</p>
+          <div id="confirm-alert" class="alert" hidden></div>
+
+          <p class="field-hint" style="margin-bottom:14px">Puedes abrir el enlace que te llegó o escribir el código de 6 dígitos si tu correo lo incluye. Los datos de Pago Móvil y Binance se mostrarán justo después de confirmar.</p>
+
+          <form id="form-confirm-otp" class="form-grid">
+            <div class="field">
+              <label for="confirm-otp-input">Código de confirmación (opcional)</label>
+              <input id="confirm-otp-input" type="text" inputmode="numeric" maxlength="8" placeholder="123456" class="mono">
+            </div>
+            <button type="submit" class="btn btn-lime btn-block" id="btn-confirm-otp">Confirmar código</button>
+          </form>
+
+          <div class="inline-actions" style="margin-top:16px">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-resend-email">Reenviar correo</button>
+            <button type="button" class="btn-link" id="btn-confirm-back-login">Ya confirmé, iniciar sesión</button>
+          </div>
+        </div>
+
+        <!-- VISTA C: Dashboard de Estado de Cuenta + Checkout Pago Móvil / Binance -->
+        <div id="view-dashboard" hidden>
+          <div id="dash-alert" class="alert" hidden></div>
+
+          <!-- Estado de la suscripción -->
+          <div id="status-card" class="status-hero" hidden></div>
+
+          <!-- Formulario de reporte de pago -->
+          <div id="checkout-section" hidden>
+            <div class="divider" id="checkout-divider" hidden></div>
+            <h2 class="card-title" id="checkout-heading">3. Reporta tu pago</h2>
+            <p class="card-sub" id="checkout-subheading">Realiza la transferencia con los datos de abajo y luego envía la referencia para activarte.</p>
+
+            <div class="tabs" role="tablist" aria-label="Método de pago">
+              <button type="button" class="tab-btn" role="tab" id="tab-pm" aria-selected="true">Pago Móvil (Bs.)</button>
+              <button type="button" class="tab-btn" role="tab" id="tab-binance" aria-selected="false">Binance Pay (USDT)</button>
+            </div>
+
+            <!-- Panel Pago Móvil -->
+            <div id="panel-pm">
+              <div class="copy-card" id="pm-details-box"></div>
+              <form id="form-pm" class="form-grid">
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="pm-bank">Banco desde donde pagaste</label>
+                    <select id="pm-bank" required>
+                      <option value="">Selecciona tu banco…</option>
+                      <option value="0102">0102 · Banco de Venezuela</option>
+                      <option value="0104">0104 · Venezolano de Crédito</option>
+                      <option value="0105">0105 · Banco Mercantil</option>
+                      <option value="0108">0108 · Banco Provincial</option>
+                      <option value="0114">0114 · Bancaribe</option>
+                      <option value="0115">0115 · Banco Exterior</option>
+                      <option value="0128">0128 · Banco Caroní</option>
+                      <option value="0134">0134 · Banesco</option>
+                      <option value="0137">0137 · Sofitasa</option>
+                      <option value="0138">0138 · Banco Plaza</option>
+                      <option value="0151">0151 · BFC Banco Fondo Común</option>
+                      <option value="0156">0156 · 100% Banco</option>
+                      <option value="0157">0157 · DelSur</option>
+                      <option value="0163">0163 · Banco del Tesoro</option>
+                      <option value="0166">0166 · Banco Agrícola</option>
+                      <option value="0168">0168 · Bancrecer</option>
+                      <option value="0169">0169 · Mi Banco</option>
+                      <option value="0171">0171 · Banco Activo</option>
+                      <option value="0172">0172 · Bancamiga</option>
+                      <option value="0173">0173 · Banco Internacional de Desarrollo</option>
+                      <option value="0174">0174 · Banplus</option>
+                      <option value="0175">0175 · Banco Digital de los Trabajadores</option>
+                      <option value="0177">0177 · BANFANB</option>
+                      <option value="0191">0191 · BNC Banco Nacional de Crédito</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="pm-phone">Teléfono emisor</label>
+                    <input id="pm-phone" type="tel" inputmode="tel" placeholder="04141234567" required>
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="pm-amount">Monto pagado (Bs.)</label>
+                    <input id="pm-amount" type="text" inputmode="decimal" placeholder="0.00" required class="mono">
+                  </div>
+                  <div class="field">
+                    <label for="pm-ref">Número de referencia</label>
+                    <input id="pm-ref" type="text" inputmode="numeric" placeholder="Ej. 00482917" required class="mono">
+                    <span class="field-hint">Solo los dígitos del comprobante (6 a 20 cifras).</span>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-lime btn-block" id="btn-submit-pm">Enviar reporte de Pago Móvil</button>
+              </form>
+            </div>
+
+            <!-- Panel Binance -->
+            <div id="panel-binance" hidden>
+              <div class="copy-card" id="binance-details-box"></div>
+              <form id="form-binance" class="form-grid">
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="bn-sender">Tu ID, nickname o correo de Binance</label>
+                    <input id="bn-sender" type="text" placeholder="Ej. 123456789 o tu correo" required>
+                  </div>
+                  <div class="field">
+                    <label for="bn-amount">Monto enviado (USDT)</label>
+                    <input id="bn-amount" type="text" inputmode="decimal" placeholder="0.00" required class="mono">
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="bn-ref">Order ID / ID de transacción de Binance</label>
+                  <input id="bn-ref" type="text" placeholder="Ej. P_A1B2C3D4..." required class="mono">
+                  <span class="field-hint">Lo encuentras en el recibo de Binance Pay.</span>
+                </div>
+                <button type="submit" class="btn btn-lime btn-block" id="btn-submit-bn">Enviar reporte de Binance</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="pm-footer">
+  <div class="wrap pm-footer-in">
+    <span>© 2026 Gámez Dev · Chekash Premium</span>
+    <div style="display:flex;gap:16px;flex-wrap:wrap">
+      <a href="../Chekash/terminos-de-uso.html">Términos de uso</a>
+      <a href="../Chekash/privacy-policy.html">Privacidad</a>
+      <a href="mailto:appchekash@gmail.com">appchekash@gmail.com</a>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="../assets/js/checkout-app.js?v=20261219"></script>
+</body>
+</html>

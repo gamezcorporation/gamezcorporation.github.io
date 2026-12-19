@@ -1,0 +1,848 @@
+// Chekash Web · Lógica de checkout, auth, confirmación de correo, OTP de recuperación y estados de cuenta.
+import {
+  captureSessionFromUrlHash,
+  edgeGet,
+  edgePost,
+  fetchUser,
+  getStoredSession,
+  requestPasswordReset,
+  resendSignup,
+  rpc,
+  signIn,
+  signOut,
+  signUp,
+  updatePassword,
+  verifyOtp,
+} from "./supabase-client.js";
+
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  selectedPlan: normalizePlan(new URLSearchParams(window.location.search).get("plan")),
+  config: null,
+  session: null,
+  user: null,
+  entitlement: null,
+  pendingEmail: "",
+  resendTimer: 0,
+  resendInterval: null,
+  pollInterval: null,
+  showRenewForm: false,
+  submitting: false,
+  forgotEmail: "",
+  recoveryToken: null,
+};
+
+function normalizePlan(raw) {
+  const v = String(raw || "").toLowerCase();
+  if (v === "monthly" || v === "month" || v === "mensual") return "monthly";
+  return "yearly";
+}
+
+function fmtMoney(n) {
+  return Number(n || 0).toLocaleString("es-VE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function fmtDateTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("es-VE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function fmtDateOnly(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("es-VE", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function parseAmountInput(raw) {
+  const clean = String(raw || "").trim().replace(/\s+/g, "");
+  if (!clean) return NaN;
+  if (clean.includes(",") && clean.includes(".")) {
+    return Number(clean.replace(/\./g, "").replace(",", "."));
+  }
+  return Number(clean.replace(",", "."));
+}
+
+function showAlert(el, message, type = "error") {
+  if (!el) return;
+  if (!message) {
+    el.hidden = true;
+    el.textContent = "";
+    return;
+  }
+  el.className = `alert alert-${type}`;
+  el.textContent = message;
+  el.hidden = false;
+}
+
+function clearEl(el) {
+  while (el.firstChild) el.removeChild(el.firstChild);
+}
+
+function setLoadingButton(btn, loading, loadingText, defaultText) {
+  btn.disabled = loading;
+  if (loading) {
+    clearEl(btn);
+    const sp = document.createElement("span");
+    sp.className = "spinner";
+    sp.setAttribute("aria-hidden", "true");
+    btn.appendChild(sp);
+    btn.appendChild(document.createTextNode(" " + loadingText));
+  } else {
+    btn.textContent = defaultText;
+  }
+}
+
+function showView(name) {
+  $("view-loading").hidden = name !== "loading";
+  $("view-auth").hidden = name !== "auth";
+  $("view-confirm-email").hidden = name !== "confirm";
+  $("view-dashboard").hidden = name !== "dashboard";
+
+  const signedIn = Boolean(state.session && state.user);
+  $("user-chip").hidden = !signedIn;
+  $("btn-logout").hidden = !signedIn;
+  if (signedIn) {
+    $("user-chip").textContent = state.user.email || "";
+  }
+}
+
+function updatePlanSelectionUI() {
+  document.querySelectorAll("[data-plan-select]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.planSelect === state.selectedPlan));
+  });
+
+  const cfg = state.config;
+  if (cfg?.plans) {
+    const m = cfg.plans.monthly;
+    const y = cfg.plans.yearly;
+    $("price-usd-monthly").textContent = `USD ${fmtMoney(m.price_usd)} `;
+    const smM = document.createElement("small");
+    smM.textContent = "/ mes";
+    $("price-usd-monthly").appendChild(smM);
+
+    $("price-usd-yearly").textContent = `USD ${fmtMoney(y.price_usd)} `;
+    const smY = document.createElement("small");
+    smY.textContent = "/ año";
+    $("price-usd-yearly").appendChild(smY);
+
+    $("price-ves-monthly").textContent = m.price_ves ? `≈ Bs. ${fmtMoney(m.price_ves)}` : "Tasa BCV no disponible";
+    $("price-ves-yearly").textContent = y.price_ves ? `≈ Bs. ${fmtMoney(y.price_ves)}` : "Tasa BCV no disponible";
+
+    const selected = state.selectedPlan === "yearly" ? y : m;
+    if (selected.price_ves) {
+      $("pm-amount").value = Number(selected.price_ves).toFixed(2);
+    }
+    $("bn-amount").value = Number(selected.price_usd).toFixed(2);
+  }
+
+  renderPaymentMethodDetails();
+}
+
+function renderBcvBox() {
+  const box = $("bcv-box");
+  const bcv = state.config?.bcv;
+  if (!bcv || !(bcv.rate_ves > 0)) {
+    box.textContent = "No pudimos consultar la tasa BCV en este momento. Intenta recargar en unos minutos.";
+    return;
+  }
+  const sourceLabel = bcv.source === "manual" ? "Tasa oficial manual" : "Tasa BCV vigente";
+  const updated = fmtDateTime(bcv.fetched_at || bcv.rate_date);
+  clearEl(box);
+  const strong = document.createElement("strong");
+  strong.textContent = `${sourceLabel}: Bs. ${fmtMoney(bcv.rate_ves)} / USD`;
+  box.appendChild(strong);
+  if (updated) {
+    box.appendChild(document.createElement("br"));
+    box.appendChild(document.createTextNode(`Actualizada: ${updated}`));
+  }
+}
+
+function makeCopyRow(label, displayValue, copyValue = displayValue) {
+  const row = document.createElement("div");
+  row.className = "copy-row";
+
+  const left = document.createElement("div");
+  const lbl = document.createElement("div");
+  lbl.className = "copy-label";
+  lbl.textContent = label;
+  const val = document.createElement("div");
+  val.className = "copy-val mono";
+  val.textContent = displayValue;
+  left.appendChild(lbl);
+  left.appendChild(val);
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "copy-btn";
+  btn.textContent = "Copiar";
+  btn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(String(copyValue));
+      btn.textContent = "¡Copiado!";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = "Copiar";
+        btn.classList.remove("copied");
+      }, 1800);
+    } catch {
+      btn.textContent = "Error";
+    }
+  });
+
+  row.appendChild(left);
+  row.appendChild(btn);
+  return row;
+}
+
+function renderPaymentMethodDetails() {
+  const pmBox = $("pm-details-box");
+  const bnBox = $("binance-details-box");
+  clearEl(pmBox);
+  clearEl(bnBox);
+
+  const methods = state.config?.payment_methods;
+  const plan = state.config?.plans?.[state.selectedPlan];
+  if (!methods || !plan) return;
+
+  if (methods.pago_movil?.enabled) {
+    const pm = methods.pago_movil;
+    pmBox.appendChild(makeCopyRow("Banco", `${pm.bank_code} · ${pm.bank_name}`, pm.bank_code));
+    pmBox.appendChild(makeCopyRow("Teléfono", pm.phone, pm.phone.replace(/[^0-9]/g, "")));
+    pmBox.appendChild(makeCopyRow("Cédula / RIF", pm.id_doc, pm.id_doc));
+    pmBox.appendChild(makeCopyRow("Titular", pm.holder, pm.holder));
+    if (plan.price_ves) {
+      pmBox.appendChild(makeCopyRow("Monto exacto en Bs.", `Bs. ${fmtMoney(plan.price_ves)}`, Number(plan.price_ves).toFixed(2)));
+    }
+    $("form-pm").hidden = false;
+  } else {
+    pmBox.textContent = "Pago Móvil no está disponible temporalmente.";
+    $("form-pm").hidden = true;
+  }
+
+  if (methods.binance?.enabled) {
+    const bn = methods.binance;
+    bnBox.appendChild(makeCopyRow("Binance Pay ID", bn.pay_id, bn.pay_id));
+    if (bn.email) {
+      bnBox.appendChild(makeCopyRow("Correo Binance", bn.email, bn.email));
+    }
+    bnBox.appendChild(makeCopyRow("Titular", bn.holder, bn.holder));
+    bnBox.appendChild(makeCopyRow("Monto exacto en USDT", `${fmtMoney(plan.price_usd)} USDT`, Number(plan.price_usd).toFixed(2)));
+    if (bn.network_note) {
+      const note = document.createElement("p");
+      note.className = "field-hint";
+      note.textContent = bn.network_note;
+      bnBox.appendChild(note);
+    }
+    $("form-binance").hidden = false;
+  } else {
+    bnBox.textContent = "Binance Pay no está disponible temporalmente.";
+    $("form-binance").hidden = true;
+  }
+}
+
+function stopPolling() {
+  if (state.pollInterval) {
+    clearInterval(state.pollInterval);
+    state.pollInterval = null;
+  }
+}
+
+function startPendingPolling() {
+  stopPolling();
+  state.pollInterval = setInterval(() => {
+    refreshAccountState(true);
+  }, 12_000);
+}
+
+function makeKvItem(k, v) {
+  const row = document.createElement("div");
+  row.className = "kv-item";
+  const a = document.createElement("span");
+  a.textContent = k;
+  const b = document.createElement("span");
+  b.className = "mono";
+  b.textContent = v;
+  row.appendChild(a);
+  row.appendChild(b);
+  return row;
+}
+
+function renderDashboard() {
+  const ent = state.entitlement;
+  const card = $("status-card");
+  const checkout = $("checkout-section");
+  const divider = $("checkout-divider");
+  clearEl(card);
+
+  const latest = ent?.latest_request || null;
+  const isActive = ent?.is_premium === true;
+  const isPending = latest?.status === "pending";
+  const isRejected = latest?.status === "rejected" && !isActive;
+  const isExpired = ent?.entitlement_state === "expired" && !isActive;
+
+  if (isPending) {
+    startPendingPolling();
+    card.hidden = false;
+    card.className = "status-hero is-pending";
+
+    const badge = document.createElement("span");
+    badge.className = "badge badge-amber";
+    badge.textContent = "Pago en revisión";
+    const h2 = document.createElement("h2");
+    h2.textContent = "Estamos verificando tu comprobante";
+    const p = document.createElement("p");
+    p.textContent = "Usualmente confirmamos en pocos minutos. Esta pantalla se actualiza sola cada 12 segundos.";
+
+    const kv = document.createElement("div");
+    kv.className = "kv-list";
+    kv.appendChild(makeKvItem("Plan", latest.plan_type === "yearly" ? "Anual (365 días)" : "Mensual (30 días)"));
+    kv.appendChild(makeKvItem("Método", latest.payment_method === "binance" ? "Binance Pay" : "Pago Móvil"));
+    kv.appendChild(makeKvItem("Referencia", latest.reference_raw || "—"));
+    kv.appendChild(makeKvItem("Reportado", fmtDateTime(latest.created_at)));
+
+    const btnRefresh = document.createElement("button");
+    btnRefresh.type = "button";
+    btnRefresh.className = "btn btn-outline btn-sm";
+    btnRefresh.textContent = "Actualizar estado";
+    btnRefresh.addEventListener("click", () => refreshAccountState(false));
+
+    card.appendChild(badge);
+    card.appendChild(h2);
+    card.appendChild(p);
+    card.appendChild(kv);
+    card.appendChild(btnRefresh);
+
+    checkout.hidden = true;
+    divider.hidden = true;
+    return;
+  }
+
+  stopPolling();
+
+  if (isActive) {
+    card.hidden = false;
+    card.className = "status-hero is-active";
+
+    const badge = document.createElement("span");
+    badge.className = "badge badge-lime";
+    badge.textContent = "Premium activo";
+    const h2 = document.createElement("h2");
+    h2.textContent = "Chekash Premium está activo";
+    const p = document.createElement("p");
+    const planText = ent.plan_type === "yearly" ? "Plan Anual" : "Plan Mensual";
+    p.textContent = `${planText} · Vigente hasta el ${fmtDateOnly(ent.premium_until)}.`;
+
+    const steps = document.createElement("div");
+    steps.className = "steps-box";
+    const stH3 = document.createElement("h3");
+    stH3.textContent = "Cómo activarlo en tu teléfono Android";
+    const ol = document.createElement("ol");
+    [
+      "Abre Chekash en tu teléfono Android.",
+      "Ve a Ajustes → «¿Ya tienes cuenta? Iniciar sesión».",
+      `Ingresa con ${state.user?.email || "tu correo"} y tu contraseña.`,
+    ].forEach((t) => {
+      const li = document.createElement("li");
+      li.textContent = t;
+      ol.appendChild(li);
+    });
+    steps.appendChild(stH3);
+    steps.appendChild(ol);
+
+    const actions = document.createElement("div");
+    actions.className = "inline-actions";
+    actions.style.marginTop = "16px";
+    const btnRenew = document.createElement("button");
+    btnRenew.type = "button";
+    btnRenew.className = "btn btn-outline btn-sm";
+    btnRenew.textContent = state.showRenewForm
+      ? "Ocultar formulario de renovación"
+      : "Renovar por adelantado (sin perder días)";
+    btnRenew.addEventListener("click", () => {
+      state.showRenewForm = !state.showRenewForm;
+      renderDashboard();
+    });
+    actions.appendChild(btnRenew);
+
+    card.appendChild(badge);
+    card.appendChild(h2);
+    card.appendChild(p);
+    card.appendChild(steps);
+    card.appendChild(actions);
+
+    divider.hidden = !state.showRenewForm;
+    checkout.hidden = !state.showRenewForm;
+    $("checkout-heading").textContent = "Renovar por adelantado";
+    $("checkout-subheading").textContent = "Los +30 o +365 días se suman automáticamente a partir de tu fecha de vencimiento actual.";
+    return;
+  }
+
+  // Sin plan activo / vencido / rechazado
+  if (isRejected) {
+    card.hidden = false;
+    card.className = "status-hero";
+    const badge = document.createElement("span");
+    badge.className = "badge badge-alert";
+    badge.textContent = "Pago rechazado";
+    const h2 = document.createElement("h2");
+    h2.textContent = "No pudimos aprobar tu último reporte";
+    const p = document.createElement("p");
+    p.textContent = latest.rejection_reason || "Revisa los datos del comprobante e inténtalo de nuevo.";
+    card.appendChild(badge);
+    card.appendChild(h2);
+    card.appendChild(p);
+  } else if (isExpired) {
+    card.hidden = false;
+    card.className = "status-hero";
+    const badge = document.createElement("span");
+    badge.className = "badge badge-muted";
+    badge.textContent = "Plan vencido";
+    const h2 = document.createElement("h2");
+    h2.textContent = "Tu Chekash Premium venció";
+    const p = document.createElement("p");
+    p.textContent = `Venció el ${fmtDateOnly(ent.premium_until)}. Reporta un nuevo pago para reactivarlo al instante.`;
+    card.appendChild(badge);
+    card.appendChild(h2);
+    card.appendChild(p);
+  } else {
+    card.hidden = true;
+  }
+
+  divider.hidden = card.hidden;
+  checkout.hidden = false;
+  $("checkout-heading").textContent = "3. Reporta tu pago";
+  $("checkout-subheading").textContent = "Realiza el pago con los datos de abajo y envía la referencia para activarte.";
+
+  if (state.config && !state.config.checkout_enabled) {
+    checkout.hidden = true;
+    showAlert($("dash-alert"), "Los pagos web están temporalmente pausados. Intenta más tarde.", "warn");
+  }
+}
+
+async function loadCheckoutConfig() {
+  try {
+    state.config = await edgeGet("checkout-config");
+    renderBcvBox();
+    updatePlanSelectionUI();
+    showAlert($("global-alert"), "");
+  } catch (err) {
+    showAlert($("global-alert"), err.message || "No pudimos cargar los precios vigentes.", "error");
+  }
+}
+
+async function refreshAccountState(silent = false) {
+  if (!state.session) {
+    showView("auth");
+    return;
+  }
+  if (!silent) showView("loading");
+
+  const user = await fetchUser(state.session.access_token);
+  if (!user) {
+    state.session = null;
+    state.user = null;
+    showView("auth");
+    return;
+  }
+  state.user = user;
+
+  if (!user.email_confirmed_at) {
+    state.pendingEmail = user.email || "";
+    $("confirm-email-target").textContent = state.pendingEmail;
+    showView("confirm");
+    return;
+  }
+
+  await loadCheckoutConfig();
+  try {
+    state.entitlement = await rpc("get_my_entitlement", { p_device_id: null });
+    showAlert($("dash-alert"), "");
+  } catch (err) {
+    showAlert($("dash-alert"), err.message || "No pudimos consultar el estado de tu cuenta.", "error");
+  }
+  showView("dashboard");
+  renderDashboard();
+}
+
+function startResendCooldown() {
+  const btn = $("btn-resend-email");
+  if (state.resendInterval) clearInterval(state.resendInterval);
+  state.resendTimer = 60;
+  btn.disabled = true;
+  btn.textContent = `Reenviar (${state.resendTimer}s)`;
+  state.resendInterval = setInterval(() => {
+    state.resendTimer -= 1;
+    if (state.resendTimer <= 0) {
+      clearInterval(state.resendInterval);
+      state.resendInterval = null;
+      btn.disabled = false;
+      btn.textContent = "Reenviar correo";
+    } else {
+      btn.textContent = `Reenviar (${state.resendTimer}s)`;
+    }
+  }, 1000);
+}
+
+function setAuthTab(mode) {
+  const isReg = mode === "register";
+  $("tab-register").setAttribute("aria-selected", String(isReg));
+  $("tab-login").setAttribute("aria-selected", String(!isReg));
+  $("form-register").hidden = !isReg;
+  $("form-login").hidden = isReg;
+  $("forgot-panel").hidden = true;
+  showAlert($("auth-alert"), "");
+}
+
+function setMethodTab(method) {
+  const isPm = method === "pago_movil";
+  $("tab-pm").setAttribute("aria-selected", String(isPm));
+  $("tab-binance").setAttribute("aria-selected", String(!isPm));
+  $("panel-pm").hidden = !isPm;
+  $("panel-binance").hidden = isPm;
+  showAlert($("dash-alert"), "");
+}
+
+function isValidNewPassword(password) {
+  return password.length >= 8 && /[A-Za-z]/.test(password) && /[0-9]/.test(password);
+}
+
+function wireEvents() {
+  document.querySelectorAll("[data-plan-select]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.selectedPlan = btn.dataset.planSelect;
+      updatePlanSelectionUI();
+    });
+  });
+
+  $("tab-register").addEventListener("click", () => setAuthTab("register"));
+  $("tab-login").addEventListener("click", () => setAuthTab("login"));
+  $("tab-pm").addEventListener("click", () => setMethodTab("pago_movil"));
+  $("tab-binance").addEventListener("click", () => setMethodTab("binance"));
+
+  $("btn-logout").addEventListener("click", async () => {
+    stopPolling();
+    await signOut();
+    state.session = null;
+    state.user = null;
+    state.entitlement = null;
+    state.showRenewForm = false;
+    await loadCheckoutConfig();
+    showView("auth");
+  });
+
+  // Registro
+  $("form-register").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("reg-email").value.trim();
+    const password = $("reg-password").value;
+    if (!isValidNewPassword(password)) {
+      showAlert($("auth-alert"), "La contraseña debe tener al menos 8 caracteres, con letras y números.");
+      return;
+    }
+    const btn = $("btn-reg-submit");
+    setLoadingButton(btn, true, "Creando cuenta…", "Crear cuenta y continuar");
+    showAlert($("auth-alert"), "");
+    try {
+      const res = await signUp(email, password);
+      state.pendingEmail = email.toLowerCase();
+      if (res.session && !res.needsConfirmation) {
+        state.session = res.session;
+        await refreshAccountState();
+      } else {
+        $("confirm-email-target").textContent = state.pendingEmail;
+        showView("confirm");
+        startResendCooldown();
+      }
+    } catch (err) {
+      showAlert($("auth-alert"), err.message);
+    } finally {
+      setLoadingButton(btn, false, "", "Crear cuenta y continuar");
+    }
+  });
+
+  // Login
+  $("form-login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("login-email").value.trim();
+    const password = $("login-password").value;
+    const btn = $("btn-login-submit");
+    setLoadingButton(btn, true, "Entrando…", "Iniciar sesión");
+    showAlert($("auth-alert"), "");
+    try {
+      state.session = await signIn(email, password);
+      await refreshAccountState();
+    } catch (err) {
+      if (err.message.toLowerCase().includes("confirmado")) {
+        state.pendingEmail = email.toLowerCase();
+        $("confirm-email-target").textContent = state.pendingEmail;
+        showView("confirm");
+      } else {
+        showAlert($("auth-alert"), err.message);
+      }
+    } finally {
+      setLoadingButton(btn, false, "", "Iniciar sesión");
+    }
+  });
+
+  // Confirmar correo por OTP opcional
+  $("form-confirm-otp").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const code = $("confirm-otp-input").value.trim();
+    if (!code) {
+      showAlert($("confirm-alert"), "Escribe el código de 6 dígitos o abre el enlace que te llegó por correo.", "warn");
+      return;
+    }
+    const btn = $("btn-confirm-otp");
+    setLoadingButton(btn, true, "Verificando…", "Confirmar código");
+    showAlert($("confirm-alert"), "");
+    try {
+      const res = await verifyOtp(state.pendingEmail, code, "signup");
+      if (res.session) {
+        state.session = res.session;
+        await refreshAccountState();
+      } else {
+        showAlert($("confirm-alert"), "Correo confirmado. Ahora inicia sesión con tu contraseña.", "ok");
+        setAuthTab("login");
+        $("login-email").value = state.pendingEmail;
+        showView("auth");
+      }
+    } catch (err) {
+      showAlert($("confirm-alert"), err.message);
+    } finally {
+      setLoadingButton(btn, false, "", "Confirmar código");
+    }
+  });
+
+  $("btn-resend-email").addEventListener("click", async () => {
+    if (!state.pendingEmail || state.resendTimer > 0) return;
+    showAlert($("confirm-alert"), "");
+    try {
+      await resendSignup(state.pendingEmail);
+      showAlert($("confirm-alert"), "Correo reenviado. Revisa tu bandeja y Spam.", "ok");
+      startResendCooldown();
+    } catch (err) {
+      showAlert($("confirm-alert"), err.message);
+    }
+  });
+
+  $("btn-confirm-back-login").addEventListener("click", () => {
+    setAuthTab("login");
+    if (state.pendingEmail) $("login-email").value = state.pendingEmail;
+    showView("auth");
+  });
+
+  // Recuperación de contraseña (OTP de 6 dígitos)
+  $("btn-open-forgot").addEventListener("click", () => {
+    $("form-login").hidden = true;
+    $("form-register").hidden = true;
+    $("auth-tabs").hidden = true;
+    $("forgot-panel").hidden = false;
+    $("form-forgot-request").hidden = false;
+    $("form-forgot-verify").hidden = true;
+    $("form-forgot-password").hidden = true;
+    $("forgot-email").value = $("login-email").value.trim();
+    $("forgot-step-desc").textContent = "Te enviaremos un código de 6 dígitos a tu correo.";
+    showAlert($("auth-alert"), "");
+  });
+
+  $("btn-forgot-back").addEventListener("click", () => {
+    $("auth-tabs").hidden = false;
+    state.recoveryToken = null;
+    setAuthTab("login");
+  });
+
+  $("form-forgot-request").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("forgot-email").value.trim();
+    const btn = $("btn-forgot-send");
+    setLoadingButton(btn, true, "Enviando…", "Enviar código");
+    showAlert($("auth-alert"), "");
+    try {
+      await requestPasswordReset(email);
+      state.forgotEmail = email.toLowerCase();
+      $("form-forgot-request").hidden = true;
+      $("form-forgot-verify").hidden = false;
+      $("forgot-step-desc").textContent = `Escribe el código de 6 dígitos que enviamos a ${state.forgotEmail}.`;
+      showAlert($("auth-alert"), "Código enviado. Revisa tu correo y Spam.", "ok");
+    } catch (err) {
+      showAlert($("auth-alert"), err.message);
+    } finally {
+      setLoadingButton(btn, false, "", "Enviar código");
+    }
+  });
+
+  $("form-forgot-verify").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const code = $("forgot-code").value.trim();
+    const btn = $("btn-forgot-verify");
+    setLoadingButton(btn, true, "Verificando…", "Verificar código");
+    showAlert($("auth-alert"), "");
+    try {
+      const res = await verifyOtp(state.forgotEmail, code, "recovery");
+      state.recoveryToken = res.session?.access_token || null;
+      state.session = res.session || state.session;
+      $("form-forgot-verify").hidden = true;
+      $("form-forgot-password").hidden = false;
+      $("forgot-step-desc").textContent = "Escribe tu nueva contraseña (mínimo 8 caracteres, letras y números).";
+      showAlert($("auth-alert"), "Código verificado.", "ok");
+    } catch (err) {
+      showAlert($("auth-alert"), err.message);
+    } finally {
+      setLoadingButton(btn, false, "", "Verificar código");
+    }
+  });
+
+  $("form-forgot-password").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pass = $("forgot-new-pass").value;
+    if (!isValidNewPassword(pass)) {
+      showAlert($("auth-alert"), "La contraseña debe tener al menos 8 caracteres, con letras y números.");
+      return;
+    }
+    const btn = $("btn-forgot-save");
+    setLoadingButton(btn, true, "Guardando…", "Guardar nueva contraseña");
+    showAlert($("auth-alert"), "");
+    try {
+      await updatePassword(pass, state.recoveryToken);
+      state.recoveryToken = null;
+      $("auth-tabs").hidden = false;
+      if (state.session) {
+        await refreshAccountState();
+      } else {
+        setAuthTab("login");
+        $("login-email").value = state.forgotEmail;
+        showAlert($("auth-alert"), "Contraseña actualizada. Ya puedes iniciar sesión.", "ok");
+      }
+    } catch (err) {
+      showAlert($("auth-alert"), err.message);
+    } finally {
+      setLoadingButton(btn, false, "", "Guardar nueva contraseña");
+    }
+  });
+
+  // Reporte Pago Móvil
+  $("form-pm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (state.submitting) return;
+    const bankCode = $("pm-bank").value;
+    const phone = $("pm-phone").value.replace(/[^0-9+]/g, "").trim();
+    const amount = parseAmountInput($("pm-amount").value);
+    const reference = $("pm-ref").value.trim();
+
+    if (!/^[0-9]{4}$/.test(bankCode)) {
+      showAlert($("dash-alert"), "Selecciona el banco desde donde hiciste el Pago Móvil.");
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      showAlert($("dash-alert"), "Ingresa el monto exacto que pagaste en Bolívares.");
+      return;
+    }
+
+    const btn = $("btn-submit-pm");
+    state.submitting = true;
+    setLoadingButton(btn, true, "Enviando reporte…", "Enviar reporte de Pago Móvil");
+    showAlert($("dash-alert"), "");
+    try {
+      await edgePost("submit-payment", {
+        plan_type: state.selectedPlan,
+        payment_method: "pago_movil",
+        reference,
+        reported_amount: amount,
+        sender_bank_code: bankCode,
+        sender_phone: phone,
+        sender_binance_id: null,
+      });
+      state.showRenewForm = false;
+      $("form-pm").reset();
+      await refreshAccountState(true);
+      showAlert($("dash-alert"), "¡Reporte enviado! Te activaremos en pocos minutos.", "ok");
+    } catch (err) {
+      showAlert($("dash-alert"), err.message || "No pudimos enviar tu reporte.");
+    } finally {
+      state.submitting = false;
+      setLoadingButton(btn, false, "", "Enviar reporte de Pago Móvil");
+    }
+  });
+
+  // Reporte Binance
+  $("form-binance").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (state.submitting) return;
+    const sender = $("bn-sender").value.trim();
+    const amount = parseAmountInput($("bn-amount").value);
+    const reference = $("bn-ref").value.trim();
+
+    if (sender.length < 2) {
+      showAlert($("dash-alert"), "Escribe tu ID, nickname o correo de Binance.");
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      showAlert($("dash-alert"), "Ingresa el monto enviado en USDT.");
+      return;
+    }
+
+    const btn = $("btn-submit-bn");
+    state.submitting = true;
+    setLoadingButton(btn, true, "Enviando reporte…", "Enviar reporte de Binance");
+    showAlert($("dash-alert"), "");
+    try {
+      await edgePost("submit-payment", {
+        plan_type: state.selectedPlan,
+        payment_method: "binance",
+        reference,
+        reported_amount: amount,
+        sender_bank_code: null,
+        sender_phone: null,
+        sender_binance_id: sender,
+      });
+      state.showRenewForm = false;
+      $("form-binance").reset();
+      await refreshAccountState(true);
+      showAlert($("dash-alert"), "¡Reporte enviado! Te activaremos en pocos minutos.", "ok");
+    } catch (err) {
+      showAlert($("dash-alert"), err.message || "No pudimos enviar tu reporte.");
+    } finally {
+      state.submitting = false;
+      setLoadingButton(btn, false, "", "Enviar reporte de Binance");
+    }
+  });
+}
+
+async function init() {
+  wireEvents();
+  updatePlanSelectionUI();
+
+  const captured = await captureSessionFromUrlHash();
+  if (captured?.session) {
+    state.session = captured.session;
+  } else {
+    state.session = getStoredSession();
+  }
+
+  await loadCheckoutConfig();
+  if (state.session) {
+    await refreshAccountState();
+  } else {
+    showView("auth");
+  }
+}
+
+init();

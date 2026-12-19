@@ -89,6 +89,7 @@
     </nav>
 
     <div class="nav-actions">
+      <a class="btn btn-outline btn-sm" href="premium/">Mi cuenta</a>
       <a class="btn btn-lime btn-sm nav-cta" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">Descargar</a>
       <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel" aria-label="Abrir menú">
         <svg class="i i-menu" aria-hidden="true"><use href="#i-menu"/></svg>
@@ -105,6 +106,7 @@
       <a href="#calculadora">Calculadora en vivo</a>
       <a href="#planes">Planes</a>
       <a href="#preguntas">Preguntas frecuentes</a>
+      <a href="premium/">Mi cuenta Premium</a>
       <a class="btn btn-lime btn-lg btn-block" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">Descargar en Google Play</a>
     </div>
   </div>
@@ -651,8 +653,9 @@
           <b data-plan-price>19,99</b>
           <span data-plan-per>/ año</span>
         </div>
-        <p class="plan-desc" data-plan-note>≈ USD 1,67 al mes · se cobra una vez al año</p>
+        <p class="plan-desc" data-plan-note>≈ USD 1,67 al mes · pago único por 365 días</p>
         <p class="plan-save mono" data-plan-save>Ahorras 44 % frente al plan mensual</p>
+        <p class="plan-ves mono" data-plan-ves style="margin-top:6px;color:var(--lime);font-size:0.9rem"></p>
 
         <ul class="plan-items">
           <li>Sin anuncios</li>
@@ -666,8 +669,8 @@
         </ul>
 
         <div class="plan-cta">
-          <a class="btn btn-lime btn-lg btn-block" href="https://play.google.com/store/apps/details?id=com.chekash.app&amp;referrer=utm_source%3Dweb%26utm_medium%3Dlanding">Empezar con Chekash</a>
-          <p class="fine-dark">Verás el precio exacto en tu moneda e impuestos en Google Play antes de pagar. Se renueva solo hasta que canceles en Google Play → Pagos y suscripciones. Ver <a href="/Chekash/terminos-de-uso.html#sec-6">términos de uso</a>.</p>
+          <a class="btn btn-lime btn-lg btn-block" data-plan-cta href="premium/?plan=yearly">Activar Premium en la web</a>
+          <p class="fine-dark">En la web pagas con Pago Móvil (a tasa BCV) o Binance Pay (USDT), sin renovación automática. También disponible como suscripción en Google Play. Ver <a href="/Chekash/terminos-de-uso.html#sec-6">términos de uso</a>.</p>
         </div>
       </article>
     </div>
