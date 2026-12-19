@@ -182,7 +182,8 @@ export async function getValidAccessToken(forceRefresh = false) {
 }
 
 export async function signUp(email, password) {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+  const qs = `?redirect_to=${encodeURIComponent(PREMIUM_REDIRECT_URL)}`;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/signup${qs}`, {
     method: "POST",
     headers: baseHeaders(),
     body: JSON.stringify({
@@ -190,7 +191,6 @@ export async function signUp(email, password) {
       password,
       gotrue_meta_security: {},
       data: {},
-      redirect_to: PREMIUM_REDIRECT_URL,
     }),
   });
   const data = await parseJsonSafe(res);
@@ -227,7 +227,8 @@ export async function signIn(email, password) {
 }
 
 export async function resendSignup(email) {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/resend`, {
+  const qs = `?redirect_to=${encodeURIComponent(PREMIUM_REDIRECT_URL)}`;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/resend${qs}`, {
     method: "POST",
     headers: baseHeaders(),
     body: JSON.stringify({
