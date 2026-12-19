@@ -239,10 +239,7 @@ function renderPaymentMethodDetails() {
 
   if (methods.binance?.enabled) {
     const bn = methods.binance;
-    bnBox.appendChild(makeCopyRow("Binance Pay ID", bn.pay_id, bn.pay_id));
-    if (bn.email) {
-      bnBox.appendChild(makeCopyRow("Correo Binance", bn.email, bn.email));
-    }
+    bnBox.appendChild(makeCopyRow("Binance UID", bn.pay_id, bn.pay_id));
     bnBox.appendChild(makeCopyRow("Titular", bn.holder, bn.holder));
     bnBox.appendChild(makeCopyRow("Monto exacto en USDT", `${fmtMoney(plan.price_usd)} USDT`, Number(plan.price_usd).toFixed(2)));
     if (bn.network_note) {
