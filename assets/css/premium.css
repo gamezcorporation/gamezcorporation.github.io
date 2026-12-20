@@ -1,50 +1,50 @@
 /* ==========================================================================
-   Chekash Premium & Admin Web · Fintech Esmeralda + Split Canopy (v11)
-   100% CSS puro: salvia-piedra (#EEF3F0), retícula arquitectónica enmascarada,
-   franja Split Canopy (#082716 -> #0C3A21) y tarjetas flotantes con sombra pino.
+   Chekash Premium & Admin Web · Obsidian Emerald (v13 · 100 % Dark Fintech)
+   Fondo verde noche (#06140D), tarjetas #0E281B con borde iluminado,
+   inputs #07170F (incl. :-webkit-autofill) y plan activo en lima (#B6F23A).
    ========================================================================== */
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  --bg: #EEF3F0;
-  --surface: #FFFFFF;
-  --surface-alt: #E4ECE7;
-  --border: rgba(12, 58, 33, 0.08);
-  --border-strong: rgba(12, 58, 33, 0.20);
-  --ink: #0A0C0B;
-  --ink-muted: #4C5751;
+  /* Tokens Dark Fintech — Obsidian Emerald */
+  --bg: #06140D;
+  --bg-elevated: #0A1F14;
+  --surface: #0E281B;
+  --surface-2: #07170F;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(182, 242, 58, 0.45);
+  --ink: #F3F8F5;
+  --ink-muted: #9DB4A7;
+  --placeholder: #6D8779;
 
-  --pine-deep: #082716;
+  --pine-deep: #06140D;
   --pine: #0C3A21;
-  --pine-elev: #134B2D;
-  --pine-border: rgba(255, 255, 255, 0.16);
-  --on-pine: #F5F8F6;
-  --on-pine-muted: rgba(245, 248, 246, 0.84);
-
+  --pine-elev: #143625;
   --lime: #B6F23A;
-  --lime-hover: #A6E629;
+  --lime-hover: #C4F755;
   --lime-deep: #8FCB1C;
-  --on-lime: #07110B;
+  --on-lime: #06140D;
 
-  --green-soft: #E9F8C7;
-  --green-ink: #166534;
-  --selected-bg: #F4FAF5;
-  --alert: #C81E1E;
-  --alert-soft: #FEF2F2;
-  --alert-border: #FECACA;
-  --amber-ink: #92400E;
-  --amber-soft: #FFFBEB;
-  --amber-border: #FDE68A;
+  --green-soft: rgba(182, 242, 58, 0.12);
+  --green-border: rgba(182, 242, 58, 0.34);
+  --green-ink: #D9F99D;
+  --selected-bg: rgba(182, 242, 58, 0.07);
+  --alert: #FCA5A5;
+  --alert-soft: rgba(248, 113, 113, 0.13);
+  --alert-border: rgba(248, 113, 113, 0.36);
+  --amber-ink: #FDE68A;
+  --amber-soft: rgba(251, 191, 36, 0.13);
+  --amber-border: rgba(251, 191, 36, 0.36);
 
   --font-display: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-body: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
   --shadow-card:
-    0 1px 2px rgba(12, 58, 33, 0.05),
-    0 8px 20px -6px rgba(12, 58, 33, 0.08),
-    0 20px 42px -16px rgba(12, 58, 33, 0.10);
+    0 20px 50px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 20px;
@@ -64,8 +64,8 @@ body {
   flex-direction: column;
   background-color: var(--bg);
   background-image:
-    radial-gradient(64% 48% at 16% 0%, rgba(12, 58, 33, 0.08) 0%, transparent 70%),
-    radial-gradient(50% 42% at 86% 0%, rgba(182, 242, 58, 0.10) 0%, transparent 66%);
+    radial-gradient(60% 52% at 82% 14%, rgba(16, 102, 58, 0.24) 0%, transparent 70%),
+    radial-gradient(48% 44% at 14% 72%, rgba(16, 102, 58, 0.16) 0%, transparent 68%);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 16px;
@@ -74,7 +74,7 @@ body {
   overflow-x: clip;
 }
 
-/* Retícula arquitectónica sutil (#0C3A21 al 4.5%) sobre el fondo salvia-piedra */
+/* Retícula arquitectónica continua al 3.5% */
 body::before {
   content: "";
   position: absolute;
@@ -82,11 +82,11 @@ body::before {
   z-index: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(to right, rgba(12, 58, 33, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(12, 58, 33, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
   background-size: 32px 32px;
-  -webkit-mask-image: radial-gradient(ellipse 78% 76% at 50% 54%, #000 30%, transparent 100%);
-  mask-image: radial-gradient(ellipse 78% 76% at 50% 54%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 78% at 50% 42%, #000 32%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 78% at 50% 42%, #000 32%, transparent 100%);
 }
 
 a { color: inherit; }
@@ -96,7 +96,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 [hidden] { display: none !important; }
 
 :focus-visible {
-  outline: 3px solid var(--pine);
+  outline: 2.5px solid var(--lime);
   outline-offset: 2px;
 }
 
@@ -113,16 +113,15 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   .wrap-narrow { width: min(100% - 64px, 980px); }
 }
 
-/* ---------- HEADER DEEP PINE ---------- */
+/* ---------- HEADER OBSIDIAN EMERALD ---------- */
 .pm-header {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
-  background: var(--pine-deep);
-  color: var(--on-pine);
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(6, 20, 13, 0.96);
+  color: var(--ink);
   position: sticky;
   top: 0;
   z-index: 40;
 }
-.pm-header :focus-visible { outline-color: var(--lime); }
 .pm-header-in {
   min-height: 66px;
   display: flex;
@@ -139,7 +138,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   font-weight: 800;
   font-size: 1.25rem;
   letter-spacing: -0.03em;
-  color: #FFFFFF;
+  color: var(--ink);
   flex: none;
 }
 .brand svg { width: 32px; height: 32px; border-radius: 8px; }
@@ -150,25 +149,16 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   gap: 8px;
   min-width: 0;
 }
-.pm-header .btn-outline {
-  background: transparent;
-  color: var(--on-pine);
-  border-color: rgba(255, 255, 255, 0.24);
-}
-.pm-header .btn-outline:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.55);
-}
 .pm-user-chip {
   display: none;
   align-items: center;
   padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--surface);
+  border: 1px solid var(--border);
   font-size: 0.84rem;
   font-weight: 500;
-  color: var(--on-pine-muted);
+  color: var(--ink-muted);
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -178,7 +168,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   .pm-user-chip { display: inline-flex; }
 }
 
-/* ---------- MAIN & SPLIT CANOPY (DEEP PINE -> SALVIA-PIEDRA) ---------- */
+/* ---------- MAIN & ATMÓSFERA CANOPY OSCURA CONTINUA ---------- */
 .pm-main {
   position: relative;
   z-index: 1;
@@ -194,45 +184,23 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   z-index: 2;
 }
 
-/* Franja superior Deep Pine (#082716 -> #0C3A21) cortando detrás de la tarjeta "1. Elige tu plan" */
+/* Halo superior esmeralda continuo sin salto brusco a blanco */
 .pm-canopy::before {
   content: "";
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 452px;
+  height: 460px;
   z-index: 0;
   pointer-events: none;
-  background-color: var(--pine);
-  background-image:
-    radial-gradient(54% 72% at 84% 16%, rgba(182, 242, 58, 0.12) 0%, rgba(22, 118, 66, 0.20) 42%, transparent 74%),
-    linear-gradient(155deg, #082716 0%, #0C3A21 64%, #0E4226 100%);
-  border-bottom: 1px solid rgba(182, 242, 58, 0.18);
+  background:
+    radial-gradient(56% 74% at 80% 18%, rgba(16, 102, 58, 0.28) 0%, transparent 72%),
+    radial-gradient(40% 54% at 16% 12%, rgba(182, 242, 58, 0.07) 0%, transparent 64%),
+    linear-gradient(180deg, rgba(12, 58, 33, 0.36) 0%, rgba(6, 20, 13, 0) 100%);
 }
 .pm-canopy::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 452px;
-  z-index: 1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 32px 32px;
-  -webkit-mask-image: radial-gradient(ellipse 84% 82% at 50% 35%, #000 32%, transparent 100%);
-  mask-image: radial-gradient(ellipse 84% 82% at 50% 35%, #000 32%, transparent 100%);
-}
-@media (min-width: 600px) {
-  .pm-canopy::before,
-  .pm-canopy::after { height: 365px; }
-}
-@media (min-width: 900px) {
-  .pm-canopy::before,
-  .pm-canopy::after { height: 312px; }
+  content: none;
 }
 
 .pm-hero { margin-bottom: 26px; }
@@ -243,10 +211,10 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   line-height: 1.06;
   letter-spacing: -0.032em;
   margin-bottom: 8px;
-  color: #FFFFFF;
+  color: var(--ink);
 }
 .pm-hero p {
-  color: var(--on-pine-muted);
+  color: var(--ink-muted);
   font-size: 1rem;
   max-width: 62ch;
 }
@@ -265,7 +233,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   gap: 8px;
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--on-pine);
+  color: var(--ink);
 }
 .trust-strip .i { color: var(--lime); }
 
@@ -275,7 +243,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   gap: 8px 18px;
   margin: 18px 0 0;
   padding: 14px 0 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 1px solid var(--border);
   list-style: none;
 }
 .step-track li {
@@ -284,7 +252,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   gap: 8px;
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--on-pine-muted);
+  color: var(--ink-muted);
 }
 .step-num {
   width: 24px; height: 24px;
@@ -324,7 +292,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   }
 }
 
-/* ---------- TARJETAS FLOTANTES (SOMBRA MULTICAPA VERDE PINO) ---------- */
+/* ---------- TARJETAS OBSIDIAN EMERALD (#0E281B + BORDE ILUMINADO) ---------- */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -355,8 +323,8 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 .plan-option {
   width: 100%;
   text-align: left;
-  background: var(--surface);
-  border: 1.5px solid rgba(12, 58, 33, 0.14);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 15px 16px;
   min-height: 48px;
@@ -367,17 +335,14 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 .plan-option:active { transform: scale(0.985); transition-duration: 0ms; }
 @media (hover: hover) and (pointer: fine) {
   .plan-option:hover {
-    border-color: rgba(12, 58, 33, 0.44);
+    border-color: var(--border-strong);
     transform: translateY(-1px);
   }
 }
 .plan-option[aria-pressed="true"] {
-  border-width: 2px;
-  border-color: var(--pine);
+  border: 1.5px solid var(--lime);
   background: var(--selected-bg);
-  box-shadow:
-    0 0 0 3px rgba(182, 242, 58, 0.30),
-    0 6px 18px -10px rgba(12, 58, 33, 0.16);
+  box-shadow: 0 0 0 3px rgba(182, 242, 58, 0.14);
 }
 .plan-option-top {
   display: flex;
@@ -409,17 +374,17 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   border: 1px solid var(--alert-border);
 }
 .badge-muted {
-  background: var(--surface-alt);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--ink-muted);
   border: 1px solid var(--border);
 }
 
 .plan-price-usd { font-size: 1.4rem; font-weight: 700; color: var(--ink); }
 .plan-price-usd small { font-size: 0.85rem; font-weight: 500; color: var(--ink-muted); margin-left: 4px; }
-.plan-price-ves { font-size: 0.9rem; font-weight: 600; color: var(--green-ink); margin-top: 2px; }
+.plan-price-ves { font-size: 0.9rem; font-weight: 600; color: var(--lime); margin-top: 2px; }
 
 .bcv-box {
-  background: var(--bg);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 12px 14px;
@@ -439,19 +404,19 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 }
 .perk-list li::before {
   content: "✓";
-  color: var(--green-ink);
+  color: var(--lime);
   font-family: var(--font-mono);
   font-weight: 700;
   flex-shrink: 0;
 }
 
-/* ---------- TABS ---------- */
+/* ---------- TABS (ALTO CONTRASTE EN OSCURO) ---------- */
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 4px;
-  background: var(--surface-alt);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   margin-bottom: 18px;
@@ -474,9 +439,9 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   .tab-btn:hover:not([aria-selected="true"]) { color: var(--ink); }
 }
 .tab-btn[aria-selected="true"] {
-  background: var(--surface);
+  background: var(--pine-elev);
   color: var(--ink);
-  box-shadow: 0 1px 3px rgba(12, 58, 33, 0.12);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 
 /* Entrada sutil al cambiar entre formularios o métodos de pago */
@@ -492,7 +457,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-/* ---------- FORMULARIOS ---------- */
+/* ---------- FORMULARIOS (#07170F + AUTOCOMPLETADO OSCURO) ---------- */
 .form-grid { display: grid; gap: 14px; }
 .field { display: grid; gap: 6px; }
 .field label {
@@ -505,16 +470,30 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   min-height: 48px;
   padding: 10px 14px;
   border-radius: 12px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
   color: var(--ink);
   outline: none;
-  transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-.field input::placeholder { color: #6F7B75; }
+.field select option {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.field input::placeholder { color: var(--placeholder); }
 .field input:focus, .field select:focus {
-  border-color: var(--pine);
-  box-shadow: 0 0 0 3px rgba(12, 58, 33, 0.14);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px rgba(182, 242, 58, 0.16);
+}
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover,
+.field input:-webkit-autofill:focus,
+.field select:-webkit-autofill {
+  -webkit-text-fill-color: #F3F8F5;
+  caret-color: #F3F8F5;
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 1000px #07170F inset;
+  transition: background-color 9999s ease-out 0s;
 }
 .field-hint { font-size: 0.82rem; color: var(--ink-muted); line-height: 1.45; }
 .form-row-2 { display: grid; gap: 14px; grid-template-columns: 1fr; }
@@ -545,9 +524,9 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 .btn-sm { min-height: 44px; padding: 8px 14px; font-size: 0.88rem; }
 .btn-lime { background: var(--lime); color: var(--on-lime); }
 .btn-outline {
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.03);
   color: var(--ink);
-  border: 1.5px solid var(--border-strong);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
 }
 .btn-danger {
   background: var(--alert-soft);
@@ -556,13 +535,17 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 }
 @media (hover: hover) and (pointer: fine) {
   .btn-lime:hover:not(:disabled) { background: var(--lime-hover); transform: translateY(-1px); }
-  .btn-outline:hover:not(:disabled) { background: var(--surface-alt); border-color: var(--pine); transform: translateY(-1px); }
-  .btn-danger:hover:not(:disabled) { background: #FEE2E2; }
+  .btn-outline:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+  .btn-danger:hover:not(:disabled) { background: rgba(248, 113, 113, 0.22); }
 }
 .btn-link {
   background: transparent;
   border: 0;
-  color: var(--pine);
+  color: var(--lime);
   font-weight: 700;
   font-size: 0.92rem;
   min-height: 44px;
@@ -599,7 +582,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 }
 .alert-error {
   background: var(--alert-soft);
-  color: #991B1B;
+  color: var(--alert);
   border: 1px solid var(--alert-border);
 }
 .alert-warn {
@@ -610,12 +593,12 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 .alert-ok {
   background: var(--green-soft);
   color: var(--green-ink);
-  border: 1px solid #DDF3B3;
+  border: 1px solid var(--green-border);
 }
 
 /* ---------- DATOS BANCARIOS COPIABLES ---------- */
 .copy-card {
-  background: var(--bg);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 14px 16px;
@@ -629,7 +612,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   justify-content: space-between;
   gap: 12px;
   padding: 11px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .copy-row:first-child { padding-top: 2px; }
 .copy-row:last-child { padding-bottom: 2px; border-bottom: 0; }
@@ -649,7 +632,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   min-height: 44px;
   padding: 0 14px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink);
   font-size: 0.85rem;
@@ -660,12 +643,12 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 }
 .copy-btn:active { transform: scale(0.96); transition-duration: 0ms; }
 @media (hover: hover) and (pointer: fine) {
-  .copy-btn:hover { border-color: var(--pine); color: var(--pine); }
+  .copy-btn:hover { border-color: var(--border-strong); color: var(--lime); }
 }
 .copy-btn.copied {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: var(--on-pine);
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--on-lime);
 }
 .copy-card .field-hint { margin-top: 10px; }
 
@@ -675,7 +658,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   padding: 20px;
   margin-bottom: 18px;
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--surface-2);
 }
 .status-hero h2 {
   font-family: var(--font-display);
@@ -688,29 +671,15 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 .status-hero p { color: var(--ink-muted); font-size: 0.95rem; }
 
 .status-hero.is-active {
-  background: linear-gradient(155deg, #082716 0%, #0C3A21 68%, #114A2B 100%);
-  border-color: var(--pine);
-  color: var(--on-pine);
+  background: linear-gradient(155deg, #0D2D1D 0%, #123B26 100%);
+  border-color: var(--border-strong);
+  color: var(--ink);
 }
-.status-hero.is-active h2 { color: #FFFFFF; }
-.status-hero.is-active p { color: var(--on-pine-muted); }
-.status-hero.is-active .btn-outline {
-  background: transparent;
-  color: var(--on-pine);
-  border-color: rgba(255, 255, 255, 0.35);
-}
-.status-hero.is-active .btn-outline:hover {
-  background: var(--pine-elev);
-  border-color: #FFFFFF;
-}
-.status-hero.is-active :focus-visible { outline-color: var(--lime); }
-
 .status-hero.is-pending {
   background: var(--amber-soft);
   border-color: var(--amber-border);
 }
-.status-hero.is-pending h2 { color: var(--ink); }
-.status-hero.is-pending p { color: #5C4310; }
+.status-hero.is-pending p { color: var(--amber-ink); }
 
 .kv-list {
   display: grid;
@@ -718,7 +687,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   margin: 16px 0;
   padding: 14px;
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   font-size: 0.9rem;
 }
@@ -727,7 +696,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 .kv-item span:last-child { font-weight: 600; color: var(--ink); text-align: right; word-break: break-all; }
 
 .steps-box {
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--ink);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -744,7 +713,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   gap: 5px;
 }
 
-/* ---------- COMPATIBILIDAD /admin/ ---------- */
+/* ---------- COMPATIBILIDAD /admin/ (OBSIDIAN EMERALD) ---------- */
 .admin-table { display: grid; gap: 14px; }
 .admin-req {
   background: var(--surface);
@@ -768,8 +737,8 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 .pm-footer {
   position: relative;
   z-index: 1;
-  border-top: 1px solid var(--border);
-  background: var(--surface);
+  border-top: 1px solid var(--border-subtle);
+  background: #040E09;
   padding: 22px 0 30px;
   font-size: 0.88rem;
   color: var(--ink-muted);
@@ -782,7 +751,9 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 }
 .pm-footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
 .pm-footer a { text-decoration: none; color: var(--ink-muted); font-weight: 500; }
-.pm-footer a:hover { color: var(--ink); text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-footer a:hover { color: var(--lime); text-decoration: underline; }
+}
 
 .divider { height: 1px; background: var(--border); margin: 18px 0; }
 .inline-actions {
