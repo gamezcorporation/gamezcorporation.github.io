@@ -37,7 +37,7 @@ const VE_BANKS = {
 
 const state = {
   signedIn: false,
-  section: "requests", // requests | users | config
+  section: "requests", // requests | users | config | analytics
   statusFilter: "pending", // pending | approved | rejected | all
   methodFilter: "all", // all | pago_movil | binance
   searchQuery: "",
@@ -49,10 +49,57 @@ const state = {
   lastLookupEmail: "",
   configLoaded: false,
   entitlementsLoaded: false,
+  analyticsDays: 30,
+  analyticsData: null,
+  analyticsLoaded: false,
   autoRefresh: false,
   autoTimer: null,
   toastTimer: null,
 };
+
+const NO_TRACK_KEY = "chk_no_track";
+
+function isBrowserExcludedFromTracking() {
+  try {
+    return localStorage.getItem(NO_TRACK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setBrowserTrackingExcluded(excluded) {
+  try {
+    localStorage.setItem(NO_TRACK_KEY, excluded ? "1" : "0");
+  } catch {
+    // localStorage no disponible
+  }
+  renderTrackingExclusionUI();
+}
+
+function ensureAdminExcludedOnSignIn({ force = false } = {}) {
+  try {
+    const current = localStorage.getItem(NO_TRACK_KEY);
+    if (force || current === null) {
+      localStorage.setItem(NO_TRACK_KEY, "1");
+    }
+  } catch {
+    // localStorage no disponible
+  }
+  renderTrackingExclusionUI();
+}
+
+function renderTrackingExclusionUI() {
+  const pill = $("an-track-pill");
+  const status = $("an-track-status");
+  const toggle = $("an-track-toggle");
+  if (!pill || !status || !toggle) return;
+  const excluded = isBrowserExcludedFromTracking();
+  pill.classList.toggle("is-testing", !excluded);
+  status.textContent = excluded
+    ? "Este navegador: excluido del rastreo"
+    : "Este navegador: rastreando (modo pruebas)";
+  toggle.textContent = excluded ? "Activar pruebas" : "Excluir navegador";
+}
 
 // ---------------------------------------------------------------------------
 // Utilidades de formato, UI y seguridad
@@ -284,11 +331,16 @@ function setActiveSection(section) {
   $("section-requests").hidden = section !== "requests";
   $("section-users").hidden = section !== "users";
   $("section-config").hidden = section !== "config";
+  const analyticsSec = $("section-analytics");
+  if (analyticsSec) analyticsSec.hidden = section !== "analytics";
 
   if (section === "users" && !state.entitlementsLoaded) {
     loadEntitlements();
   } else if (section === "config" && !state.configLoaded) {
     loadConfig();
+  } else if (section === "analytics") {
+    renderTrackingExclusionUI();
+    if (!state.analyticsLoaded) loadAnalytics();
   }
 }
 
@@ -687,6 +739,7 @@ async function loadRequests({ silent = false } = {}) {
       fetchGlobalStatsSafe(),
     ]);
     setSignedInUI(true);
+    ensureAdminExcludedOnSignIn({ force: false });
     state.requests = Array.isArray(rows) ? rows : [];
     renderKpis();
     applyRequestFilters();
@@ -1184,6 +1237,378 @@ async function saveConfig(e) {
 }
 
 // ---------------------------------------------------------------------------
+// MÓDULO 4: Analytics sin cookies (get_web_analytics_summary)
+// ---------------------------------------------------------------------------
+function fmtInt(n) {
+  const num = Number(n || 0);
+  if (!Number.isFinite(num)) return "0";
+  return Math.round(num).toLocaleString("es-VE");
+}
+
+function fmtPct(num, den) {
+  const a = Number(num || 0);
+  const b = Number(den || 0);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b <= 0) return "0,0 %";
+  const pct = Math.min(999.9, (a / b) * 100);
+  return `${pct.toLocaleString("es-VE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+}
+
+function fmtShortDay(isoDate) {
+  const parts = String(isoDate || "").split("-");
+  if (parts.length !== 3) return isoDate || "";
+  return `${parts[2]}/${parts[1]}`;
+}
+
+function renderAnalytics(data) {
+  const f = data?.funnel || {};
+  const rev = data?.revenue || {};
+  const days = Number(data?.days || state.analyticsDays || 30);
+  const daysLabel = days === 1 ? "Hoy (America/Caracas)" : `Últimos ${days} días`;
+
+  const home = Number(f.home_sessions || 0);
+  const play = Number(f.playstore_clicks || 0);
+  const premCta = Number(f.premium_cta_clicks || 0);
+  const prem = Number(f.premium_sessions || 0);
+  const planSel = Number(f.plan_selected || 0);
+  const authSub = Number(f.auth_submitted || 0);
+  const authDone = Number(f.auth_completed || 0);
+  const methodSel = Number(f.method_selected || 0);
+  const reported = Number(f.payment_reported || 0);
+  const approved = Number(rev.approved_count || 0);
+  const approvedUsd = Number(rev.approved_usd || 0);
+
+  // KPIs
+  $("an-kpi-home").textContent = fmtInt(home);
+  $("an-kpi-home-sub").textContent = daysLabel;
+
+  $("an-kpi-play").textContent = fmtInt(play);
+  $("an-kpi-play-sub").textContent = home > 0 ? `${fmtPct(play, home)} conv. de /` : "Sin visitas aún";
+
+  $("an-kpi-prem").textContent = fmtInt(prem);
+  $("an-kpi-prem-sub").textContent =
+    premCta > 0 ? `${fmtInt(premCta)} clics CTA desde /` : home > 0 ? `${fmtPct(prem, home)} respecto a /` : "Sesiones wizard";
+
+  $("an-kpi-rep").textContent = fmtInt(reported);
+  $("an-kpi-rep-sub").textContent = prem > 0 ? `${fmtPct(reported, prem)} de /premium` : "Reportes enviados";
+
+  $("an-kpi-rev").textContent = `$${fmtMoney(approvedUsd)}`;
+  $("an-kpi-rev-sub").textContent = `${fmtInt(approved)} ${approved === 1 ? "pago aprobado" : "pagos aprobados"}`;
+
+  const periodMeta = $("an-period-meta");
+  if (periodMeta) {
+    periodMeta.textContent =
+      data?.from_date && data?.to_date ? `${data.from_date} → ${data.to_date} · VE` : daysLabel;
+  }
+
+  // Embudo paso a paso
+  const funnelBox = $("an-funnel-list");
+  clearEl(funnelBox);
+
+  const renderFunnelGroup = (groupTitle, steps) => {
+    funnelBox.appendChild(el("div", "an-funnel-group-label", groupTitle));
+    steps.forEach((step) => {
+      const row = el("div", `an-funnel-row${step.isRevenue ? " is-revenue" : ""}`);
+      const top = el("div", "an-funnel-top");
+
+      const titleWrap = el("div", "an-funnel-title");
+      titleWrap.appendChild(el("span", "an-step-tag mono", step.tag));
+      titleWrap.appendChild(el("span", "", step.label));
+
+      const nums = el("div", "an-funnel-nums mono");
+      nums.appendChild(el("strong", "an-funnel-val", step.displayValue ?? fmtInt(step.count)));
+
+      if (step.rateText) {
+        nums.appendChild(el("span", "an-rate-pill", step.rateText));
+      }
+      if (step.dropPct !== null && step.dropPct !== undefined && step.dropPct > 0) {
+        const dropCls = step.dropPct >= 50 ? "an-drop-pill is-high" : "an-drop-pill";
+        nums.appendChild(el("span", dropCls, `−${Math.round(step.dropPct)} % caída`));
+      }
+
+      top.appendChild(titleWrap);
+      top.appendChild(nums);
+      row.appendChild(top);
+
+      const track = el("div", "an-bar-track");
+      const pctWidth = step.base > 0 ? Math.max(step.count > 0 ? 3 : 0, Math.min(100, (step.count / step.base) * 100)) : 0;
+      const fill = el(
+        "div",
+        `an-bar-fill${step.tone === "play" ? " is-play" : step.isRevenue ? " is-revenue" : ""}`
+      );
+      fill.style.width = `${pctWidth.toFixed(1)}%`;
+      track.appendChild(fill);
+      row.appendChild(track);
+
+      funnelBox.appendChild(row);
+    });
+  };
+
+  const landingBase = Math.max(home, play, premCta, 1);
+  renderFunnelGroup("Landing · chekash.com/", [
+    {
+      tag: "HOME",
+      label: "Visitas a /",
+      count: home,
+      base: landingBase,
+      rateText: home > 0 ? "100 %" : "0 %",
+    },
+    {
+      tag: "PLAY",
+      label: "Clics a Google Play",
+      count: play,
+      base: landingBase,
+      tone: "play",
+      rateText: home > 0 ? `${fmtPct(play, home)} de /` : null,
+    },
+    {
+      tag: "CTA",
+      label: "Clics CTA hacia /premium/",
+      count: premCta,
+      base: landingBase,
+      rateText: home > 0 ? `${fmtPct(premCta, home)} de /` : null,
+    },
+  ]);
+
+  const wizardBase = Math.max(prem, planSel, authSub, authDone, methodSel, reported, approved, 1);
+  const dropBetween = (prev, curr) => (prev > 0 && curr < prev ? ((prev - curr) / prev) * 100 : null);
+
+  renderFunnelGroup("Wizard 3 pasos · /premium/ → Pago aprobado", [
+    {
+      tag: "IN",
+      label: "Visitas a /premium/",
+      count: prem,
+      base: wizardBase,
+      rateText: prem > 0 ? "100 %" : "0 %",
+    },
+    {
+      tag: "P1",
+      label: "Paso 1 · Plan seleccionado",
+      count: planSel,
+      base: wizardBase,
+      rateText: prem > 0 ? `${fmtPct(planSel, prem)} paso` : null,
+      dropPct: dropBetween(prem, planSel),
+    },
+    {
+      tag: "P2",
+      label: "Paso 2 · Cuenta enviada (registro / login)",
+      count: authSub,
+      base: wizardBase,
+      rateText: planSel > 0 ? `${fmtPct(authSub, planSel)} paso` : null,
+      dropPct: dropBetween(planSel, authSub),
+    },
+    {
+      tag: "OK",
+      label: "Paso 2 · Cuenta confirmada",
+      count: authDone,
+      base: wizardBase,
+      rateText: authSub > 0 ? `${fmtPct(authDone, authSub)} paso` : prem > 0 ? `${fmtPct(authDone, prem)} total` : null,
+      dropPct: dropBetween(authSub, authDone),
+    },
+    {
+      tag: "P3",
+      label: "Paso 3 · Método de pago elegido",
+      count: methodSel,
+      base: wizardBase,
+      rateText: authDone > 0 ? `${fmtPct(methodSel, authDone)} paso` : null,
+      dropPct: dropBetween(authDone, methodSel),
+    },
+    {
+      tag: "PAY",
+      label: "Paso 3 · Pago reportado",
+      count: reported,
+      base: wizardBase,
+      rateText: methodSel > 0 ? `${fmtPct(reported, methodSel)} paso` : null,
+      dropPct: dropBetween(methodSel, reported),
+    },
+    {
+      tag: "USD",
+      label: "Pago aprobado real (Supabase)",
+      count: approved,
+      base: wizardBase,
+      isRevenue: true,
+      displayValue: `${fmtInt(approved)} · $${fmtMoney(approvedUsd)}`,
+      rateText: reported > 0 ? `${fmtPct(approved, reported)} aprob.` : null,
+    },
+  ]);
+
+  // Top 8 Fuentes
+  const srcBox = $("an-sources-box");
+  clearEl(srcBox);
+  const sources = Array.isArray(data?.sources) ? data.sources : [];
+  if (sources.length === 0) {
+    srcBox.appendChild(el("div", "adm-empty", "Aún no hay sesiones registradas en este rango."));
+  } else {
+    const maxSess = Math.max(...sources.map((s) => Number(s.sessions || 0)), 1);
+    const table = el("table", "an-src-table");
+    const thead = el("thead");
+    const hr = el("tr");
+    hr.appendChild(el("th", "", "Fuente"));
+    hr.appendChild(el("th", "is-num", "Sesiones"));
+    hr.appendChild(el("th", "is-num", "Play Store"));
+    hr.appendChild(el("th", "is-num", "Pagos"));
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    const tbody = el("tbody");
+    sources.forEach((s) => {
+      const tr = el("tr");
+      const tdName = el("td");
+      const wrap = el("div", "an-src-name");
+      wrap.appendChild(el("span", "an-src-label mono", s.source || "directo"));
+      const mini = el("div", "an-src-mini-track");
+      const fill = el("div", "an-src-mini-fill");
+      fill.style.width = `${Math.max(4, (Number(s.sessions || 0) / maxSess) * 100).toFixed(1)}%`;
+      mini.appendChild(fill);
+      wrap.appendChild(mini);
+      tdName.appendChild(wrap);
+
+      tr.appendChild(tdName);
+      tr.appendChild(el("td", "is-num mono", fmtInt(s.sessions)));
+      tr.appendChild(el("td", "is-num mono", fmtInt(s.playstore_clicks)));
+      tr.appendChild(el("td", "is-num mono", fmtInt(s.payment_reported)));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    srcBox.appendChild(table);
+  }
+
+  // Splits: Planes y Métodos
+  const splitsBox = $("an-splits-box");
+  clearEl(splitsBox);
+
+  const renderSplitCard = (title, items) => {
+    const block = el("div", "an-split-block");
+    const total = items.reduce((acc, it) => acc + Number(it.count || 0), 0);
+
+    const head = el("div", "an-split-head");
+    head.appendChild(el("span", "", title));
+    head.appendChild(el("span", "adm-count-text mono", `${fmtInt(total)} selec.`));
+    block.appendChild(head);
+
+    const bar = el("div", "an-split-bar");
+    items.forEach((it) => {
+      const seg = el("div", `an-split-seg ${it.cls}`);
+      const w = total > 0 ? (Number(it.count || 0) / total) * 100 : 0;
+      seg.style.width = `${w.toFixed(1)}%`;
+      bar.appendChild(seg);
+    });
+    block.appendChild(bar);
+
+    const rows = el("div", "an-split-rows");
+    items.forEach((it) => {
+      const itemEl = el("div", "an-split-item");
+      const lbl = el("span", "an-split-item-label");
+      const dot = el("i", `an-leg-dot ${it.dotCls}`);
+      lbl.appendChild(dot);
+      lbl.appendChild(document.createTextNode(it.label));
+      const pct = total > 0 ? Math.round((Number(it.count || 0) / total) * 100) : 0;
+      itemEl.appendChild(lbl);
+      itemEl.appendChild(el("strong", "mono", `${fmtInt(it.count)} (${pct}%)`));
+      rows.appendChild(itemEl);
+    });
+    block.appendChild(rows);
+    splitsBox.appendChild(block);
+  };
+
+  const plans = data?.plans || {};
+  renderSplitCard("Planes elegidos", [
+    { label: "Anual 365d", count: Number(plans.anual_365 || 0), cls: "is-a", dotCls: "is-play" },
+    { label: "Mensual 30d", count: Number(plans.mensual_30 || 0), cls: "is-b", dotCls: "is-visits" },
+  ]);
+
+  const methods = data?.methods || {};
+  renderSplitCard("Métodos de pago", [
+    { label: "Pago Móvil", count: Number(methods.pago_movil || 0), cls: "is-a", dotCls: "is-play" },
+    { label: "Binance Pay", count: Number(methods.binance_pay || 0), cls: "is-c", dotCls: "is-pay" },
+  ]);
+
+  // Mini gráfica diaria en barras CSS
+  const dailyBox = $("an-daily-box");
+  clearEl(dailyBox);
+  const daily = Array.isArray(data?.daily) ? data.daily : [];
+  if (daily.length === 0) {
+    dailyBox.appendChild(el("div", "adm-empty", "Sin serie diaria disponible."));
+    return;
+  }
+
+  const maxDayVal = Math.max(
+    ...daily.map((d) => Math.max(Number(d.visits || 0), Number(d.playstore_clicks || 0), Number(d.payment_reported || 0))),
+    1
+  );
+  const showEveryLabel = daily.length <= 10;
+
+  const scroller = el("div", "an-daily-scroll");
+  const chart = el("div", "an-daily-chart");
+
+  daily.forEach((d, idx) => {
+    const v = Number(d.visits || 0);
+    const ps = Number(d.playstore_clicks || 0);
+    const pr = Number(d.payment_reported || 0);
+
+    const col = el("div", "an-day-col");
+    col.title = `${d.date} · ${fmtInt(v)} visitas · ${fmtInt(ps)} Play Store · ${fmtInt(pr)} pagos reportados`;
+
+    const bars = el("div", "an-day-bars");
+    const addBar = (val, cls) => {
+      const b = el("span", `an-day-bar ${cls}${val === 0 ? " is-zero" : ""}`);
+      const hPct = val > 0 ? Math.max(8, (val / maxDayVal) * 100) : 2;
+      b.style.height = `${hPct.toFixed(1)}%`;
+      bars.appendChild(b);
+    };
+    addBar(v, "is-visits");
+    addBar(ps, "is-play");
+    if (pr > 0) addBar(pr, "is-pay");
+    col.appendChild(bars);
+
+    if (showEveryLabel || idx === 0 || idx === daily.length - 1 || idx === Math.floor(daily.length / 2)) {
+      col.appendChild(el("span", "an-day-lbl mono", fmtShortDay(d.date)));
+    } else {
+      col.appendChild(el("span", "an-day-lbl mono", "·"));
+    }
+
+    chart.appendChild(col);
+  });
+
+  scroller.appendChild(chart);
+  dailyBox.appendChild(scroller);
+
+  const axis = el("div", "an-daily-axis mono");
+  const totVisits = daily.reduce((a, d) => a + Number(d.visits || 0), 0);
+  const totPlay = daily.reduce((a, d) => a + Number(d.playstore_clicks || 0), 0);
+  const totPay = daily.reduce((a, d) => a + Number(d.payment_reported || 0), 0);
+  axis.appendChild(el("span", "", `${daily[0].date} → ${daily[daily.length - 1].date}`));
+  axis.appendChild(el("span", "", `Suma diaria: ${fmtInt(totVisits)} vis. · ${fmtInt(totPlay)} Play · ${fmtInt(totPay)} pagos`));
+  dailyBox.appendChild(axis);
+}
+
+async function loadAnalytics() {
+  const banner = $("analytics-sql-banner");
+  const body = $("analytics-body");
+  const btn = $("an-refresh");
+  if (btn) btn.disabled = true;
+  showAlert("");
+  try {
+    const data = await rpc("get_web_analytics_summary", { p_days: state.analyticsDays });
+    banner.hidden = true;
+    body.hidden = false;
+    state.analyticsData = data;
+    state.analyticsLoaded = true;
+    renderAnalytics(data);
+    updateSyncClock();
+  } catch (err) {
+    if (isMissingRpcError(err)) {
+      banner.hidden = false;
+      body.hidden = true;
+    } else {
+      if (isAuthDeniedError(err)) setSignedInUI(false);
+      showAlert(friendlyError(err, "No pudimos cargar las métricas de Analytics."));
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Listeners
 // ---------------------------------------------------------------------------
 document.querySelectorAll("[data-section]").forEach((btn) => {
@@ -1260,6 +1685,35 @@ $("cfg-reload-btn").addEventListener("click", () => {
 
 $("config-form").addEventListener("submit", saveConfig);
 
+document.querySelectorAll("[data-an-days]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const days = Number(btn.dataset.anDays) || 30;
+    state.analyticsDays = days;
+    document.querySelectorAll("[data-an-days]").forEach((b) => {
+      b.classList.toggle("is-active", b === btn);
+    });
+    loadAnalytics();
+  });
+});
+
+const anRefreshBtn = $("an-refresh");
+if (anRefreshBtn) {
+  anRefreshBtn.addEventListener("click", () => loadAnalytics());
+}
+
+const anTrackToggle = $("an-track-toggle");
+if (anTrackToggle) {
+  anTrackToggle.addEventListener("click", () => {
+    const nextExcluded = !isBrowserExcludedFromTracking();
+    setBrowserTrackingExcluded(nextExcluded);
+    showToast(
+      nextExcluded
+        ? "Navegador excluido del rastreo (chk_no_track = 1)"
+        : "Modo pruebas activo: tus visitas ahora se registrarán"
+    );
+  });
+}
+
 $("admin-login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   showAlert("");
@@ -1270,7 +1724,11 @@ $("admin-login-form").addEventListener("submit", async (e) => {
     await signIn($("adm-email").value.trim(), $("adm-pass").value);
     state.configLoaded = false;
     state.entitlementsLoaded = false;
+    state.analyticsLoaded = false;
     await loadRequests();
+    if (state.signedIn) {
+      ensureAdminExcludedOnSignIn({ force: true });
+    }
   } catch (err) {
     showAlert(friendlyError(err));
   } finally {
@@ -1291,6 +1749,8 @@ $("admin-refresh").addEventListener("click", () => {
     if (state.lastLookupEmail) lookupUser(state.lastLookupEmail);
   } else if (state.section === "config") {
     loadConfig();
+  } else if (state.section === "analytics") {
+    loadAnalytics();
   }
 });
 
@@ -1302,11 +1762,14 @@ $("admin-logout").addEventListener("click", async () => {
   state.entitlements = [];
   state.configLoaded = false;
   state.entitlementsLoaded = false;
+  state.analyticsData = null;
+  state.analyticsLoaded = false;
   setSignedInUI(false);
   showAlert("");
 });
 
 // Arranque
+renderTrackingExclusionUI();
 if (getStoredSession()) {
   loadRequests();
 } else {

@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="../assets/css/premium.css?v=20261220-v16">
-<link rel="stylesheet" href="../assets/css/admin.css?v=20261220-v16">
+<link rel="stylesheet" href="../assets/css/admin.css?v=20261220-v17">
 </head>
 <body>
 <header class="pm-header">
@@ -93,6 +93,9 @@
         </button>
         <button type="button" class="adm-nav-btn" role="tab" data-section="config" aria-selected="false">
           <span>Configuración</span>
+        </button>
+        <button type="button" class="adm-nav-btn" role="tab" data-section="analytics" aria-selected="false">
+          <span>Analytics</span>
         </button>
       </nav>
 
@@ -315,12 +318,119 @@
           </form>
         </div>
       </div>
+
+      <!-- ================================================================
+           MÓDULO 4: ANALYTICS · EMBUDO Y TRÁFICO SIN COOKIES
+           ================================================================ -->
+      <div id="section-analytics" class="adm-section" hidden>
+        <div id="analytics-sql-banner" class="alert alert-warn" hidden>
+          Para ver las métricas de tráfico y el embudo web sin cookies, ejecuta la migración <strong class="mono">supabase/migrations/web_analytics.sql</strong> en el SQL Editor de Supabase y pulsa «Actualizar».
+        </div>
+
+        <div class="card adm-toolbar-card">
+          <div class="adm-toolbar-top">
+            <div class="adm-filter-group" role="group" aria-label="Rango de tiempo">
+              <button type="button" class="adm-chip" data-an-days="1">Hoy (1d)</button>
+              <button type="button" class="adm-chip" data-an-days="7">7 días</button>
+              <button type="button" class="adm-chip is-active" data-an-days="30">30 días</button>
+              <button type="button" class="btn btn-outline btn-sm" id="an-refresh">Actualizar</button>
+            </div>
+            <div class="an-track-pill" id="an-track-pill">
+              <span class="an-track-dot" id="an-track-dot" aria-hidden="true"></span>
+              <span class="an-track-text" id="an-track-status">Este navegador: excluido del rastreo</span>
+              <button type="button" class="adm-tool-btn" id="an-track-toggle">Activar pruebas</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="analytics-body" class="an-body">
+          <!-- KPIs del embudo -->
+          <div class="an-kpi-grid" aria-label="Indicadores de tráfico y conversión">
+            <article class="adm-kpi">
+              <span class="adm-kpi-label">Visitas /</span>
+              <strong class="adm-kpi-val mono" id="an-kpi-home">—</strong>
+              <span class="adm-kpi-sub" id="an-kpi-home-sub">Sesiones únicas</span>
+            </article>
+            <article class="adm-kpi">
+              <span class="adm-kpi-label">Clics Play Store</span>
+              <strong class="adm-kpi-val mono" id="an-kpi-play">—</strong>
+              <span class="adm-kpi-sub" id="an-kpi-play-sub">Conv. desde /</span>
+            </article>
+            <article class="adm-kpi">
+              <span class="adm-kpi-label">Visitas /premium</span>
+              <strong class="adm-kpi-val mono" id="an-kpi-prem">—</strong>
+              <span class="adm-kpi-sub" id="an-kpi-prem-sub">Sesiones wizard</span>
+            </article>
+            <article class="adm-kpi">
+              <span class="adm-kpi-label">Pagos reportados</span>
+              <strong class="adm-kpi-val mono" id="an-kpi-rep">—</strong>
+              <span class="adm-kpi-sub" id="an-kpi-rep-sub">Conv. /premium</span>
+            </article>
+            <article class="adm-kpi an-kpi-revenue">
+              <span class="adm-kpi-label">Aprobados · USD</span>
+              <strong class="adm-kpi-val mono" id="an-kpi-rev">—</strong>
+              <span class="adm-kpi-sub" id="an-kpi-rev-sub">Pagos reales</span>
+            </article>
+          </div>
+
+          <!-- Embudo paso a paso -->
+          <div class="card an-card">
+            <div class="adm-section-head">
+              <div>
+                <h2 class="card-title">Embudo completo · Landing y Wizard /premium/</h2>
+                <p class="card-sub" style="margin-bottom:0">Sesiones únicas por paso (sin cookies, zona horaria America/Caracas) cruzadas con pagos aprobados reales.</p>
+              </div>
+              <span id="an-period-meta" class="adm-count-text mono"></span>
+            </div>
+            <div id="an-funnel-list" class="an-funnel-list"></div>
+          </div>
+
+          <!-- Grid inferior: Fuentes + Splits -->
+          <div class="an-bottom-grid">
+            <div class="card an-card">
+              <div class="adm-section-head" style="margin-bottom:12px">
+                <div>
+                  <h2 class="card-title">Fuentes de tráfico</h2>
+                  <p class="card-sub" style="margin-bottom:0">Top 8 por <span class="mono">utm_source</span> o dominio de referencia.</p>
+                </div>
+              </div>
+              <div id="an-sources-box" class="an-sources-box"></div>
+            </div>
+
+            <div class="card an-card">
+              <div class="adm-section-head" style="margin-bottom:12px">
+                <div>
+                  <h2 class="card-title">Planes y métodos elegidos</h2>
+                  <p class="card-sub" style="margin-bottom:0">Preferencia por sesión dentro del wizard de <span class="mono">/premium/</span>.</p>
+                </div>
+              </div>
+              <div id="an-splits-box" class="an-splits-box"></div>
+            </div>
+          </div>
+
+          <!-- Mini gráfica diaria en barras CSS -->
+          <div class="card an-card">
+            <div class="adm-section-head" style="margin-bottom:12px">
+              <div>
+                <h2 class="card-title">Actividad diaria</h2>
+                <p class="card-sub" style="margin-bottom:0">Visitas, clics a Google Play y pagos reportados por día.</p>
+              </div>
+              <div class="an-legend" aria-label="Leyenda de gráfica">
+                <span><i class="an-leg-dot is-visits"></i>Visitas</span>
+                <span><i class="an-leg-dot is-play"></i>Play Store</span>
+                <span><i class="an-leg-dot is-pay"></i>Pagos</span>
+              </div>
+            </div>
+            <div id="an-daily-box" class="an-daily-box"></div>
+          </div>
+        </div>
+      </div>
     </section>
   </div>
 </main>
 
 <div id="admin-toast" class="adm-toast" role="status" aria-live="polite" hidden></div>
 
-<script type="module" src="../assets/js/admin-app.js?v=20261220-v16"></script>
+<script type="module" src="../assets/js/admin-app.js?v=20261220-v17"></script>
 </body>
 </html>

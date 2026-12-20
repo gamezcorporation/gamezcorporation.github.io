@@ -64,6 +64,20 @@ function normalizePlan(raw) {
   return "yearly";
 }
 
+function trackWebEvent(name, meta = {}, dedupeKey = null) {
+  try {
+    if (typeof window.chkTrack === "function") {
+      window.chkTrack(name, meta, dedupeKey);
+    }
+  } catch {
+    // analytics no bloqueante
+  }
+}
+
+function analyticsPlanKey(plan) {
+  return normalizePlan(plan) === "monthly" ? "mensual_30" : "anual_365";
+}
+
 function fmtMoney(n) {
   return Number(n || 0).toLocaleString("es-VE", {
     minimumFractionDigits: 2,
@@ -690,7 +704,7 @@ async function loadCheckoutConfig() {
   }
 }
 
-async function refreshAccountState(silent = false, { targetStep = null, scroll = true } = {}) {
+async function refreshAccountState(silent = false, { targetStep = null, scroll = true, authVia = null } = {}) {
   if (!state.session) {
     state.user = null;
     state.entitlement = null;
@@ -735,6 +749,9 @@ async function refreshAccountState(silent = false, { targetStep = null, scroll =
   showView("dashboard");
   renderDashboard();
   renderStep1SessionBar();
+  if (targetStep === 3) {
+    trackWebEvent("auth_completed", { via: authVia || "session" }, "ac");
+  }
   if (targetStep) {
     setWizardStep(targetStep, { scroll });
   }
@@ -796,6 +813,7 @@ function wireEvents() {
         }
         showView("dashboard");
         renderDashboard();
+        trackWebEvent("auth_completed", { via: "session" }, "ac");
         setWizardStep(3);
       } else if (state.session && state.user && !state.user.email_confirmed_at) {
         showView("confirm");
@@ -820,6 +838,7 @@ function wireEvents() {
     btnStep1Status.addEventListener("click", () => {
       showView("dashboard");
       renderDashboard();
+      trackWebEvent("auth_completed", { via: "session" }, "ac");
       setWizardStep(3);
     });
   }
@@ -861,12 +880,13 @@ function wireEvents() {
     setLoadingButton(btn, true, "Creando cuenta…", "Crear cuenta y continuar");
     showAlert($("auth-alert"), "");
     saveSelectedPlan(state.selectedPlan);
+    trackWebEvent("auth_submitted", { mode: "register" }, "as:register");
     try {
       const res = await signUp(email, password);
       state.pendingEmail = email.toLowerCase();
       if (res.session && !res.needsConfirmation) {
         state.session = res.session;
-        await refreshAccountState(false, { targetStep: 3 });
+        await refreshAccountState(false, { targetStep: 3, authVia: "register" });
       } else {
         $("confirm-email-target").textContent = state.pendingEmail;
         showView("confirm");
@@ -889,9 +909,10 @@ function wireEvents() {
     setLoadingButton(btn, true, "Entrando…", "Iniciar sesión");
     showAlert($("auth-alert"), "");
     saveSelectedPlan(state.selectedPlan);
+    trackWebEvent("auth_submitted", { mode: "login" }, "as:login");
     try {
       state.session = await signIn(email, password);
-      await refreshAccountState(false, { targetStep: 3 });
+      await refreshAccountState(false, { targetStep: 3, authVia: "login" });
     } catch (err) {
       if (err.message.toLowerCase().includes("confirmado")) {
         state.pendingEmail = email.toLowerCase();
@@ -921,7 +942,7 @@ function wireEvents() {
       const res = await verifyOtp(state.pendingEmail, code, "signup");
       if (res.session) {
         state.session = res.session;
-        await refreshAccountState(false, { targetStep: 3 });
+        await refreshAccountState(false, { targetStep: 3, authVia: "otp" });
       } else {
         showAlert($("confirm-alert"), "Correo confirmado. Ahora inicia sesión con tu contraseña.", "ok");
         setAuthTab("login");
@@ -1081,6 +1102,9 @@ function wireEvents() {
         sender_phone: phone,
         sender_binance_id: null,
       });
+      const planKey = analyticsPlanKey(state.selectedPlan);
+      trackWebEvent("payment_method_selected", { method: "pago_movil" }, "ms:pago_movil");
+      trackWebEvent("payment_reported", { plan: planKey, method: "pago_movil" });
       state.showRenewForm = false;
       $("form-pm").reset();
       await refreshAccountState(true);
@@ -1124,6 +1148,9 @@ function wireEvents() {
         sender_phone: null,
         sender_binance_id: sender,
       });
+      const planKey = analyticsPlanKey(state.selectedPlan);
+      trackWebEvent("payment_method_selected", { method: "binance_pay" }, "ms:binance_pay");
+      trackWebEvent("payment_reported", { plan: planKey, method: "binance_pay" });
       state.showRenewForm = false;
       $("form-binance").reset();
       await refreshAccountState(true);
@@ -1157,6 +1184,7 @@ async function init() {
     await refreshAccountState(true, {
       targetStep: fromEmailRedirect ? 3 : 1,
       scroll: false,
+      authVia: fromEmailRedirect ? "email_link" : "session",
     });
   } else {
     showView("auth");

@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Allow: /premium/
+Disallow: /admin/
 
 Sitemap: https://chekash.com/sitemap.xml
