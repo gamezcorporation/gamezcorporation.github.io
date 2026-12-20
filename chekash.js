@@ -51,11 +51,13 @@
     { name: 'Café 250 g', tag: 'CAFÉ MOLIDO 250 G', usd: 3.80, scale: false }
   ];
   let heroMode = 'usd';
-  let scannedCount = 0; // cuántos productos ya están en el carrito de la demo (0..4)
+  let scannedCount = 1; // arranca con 1 producto ya escaneado y sumado (Harina PAN)
   let activeStep = 0;   // índice del producto actual en el visor (0..3)
-  let displayedTotalUsd = 0;
+  let displayedTotalUsd = heroCatalog[0].usd;
   let totalAnimFrame = 0;
   let demoTimers = [];
+  let heroPaused = false;
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const vfEl = $('[data-hero-vf]');
   const vfStageEl = $('[data-vf-stage]');
@@ -87,9 +89,14 @@
 
   const animateTotalTo = targetUsd => {
     cancelAnimationFrame(totalAnimFrame);
+    if (reducedMotion) {
+      displayedTotalUsd = targetUsd;
+      paintTotal(targetUsd);
+      return;
+    }
     const startUsd = displayedTotalUsd;
     const t0 = performance.now();
-    const dur = 440;
+    const dur = 380;
     const tick = now => {
       const p = Math.min(1, (now - t0) / dur);
       const ease = 1 - Math.pow(1 - p, 3);
@@ -168,13 +175,28 @@
     vfEl.dataset.state = state;
   };
 
-  const runScanStep = idx => {
+  const runScanStep = (idx, userTriggered = false) => {
     clearDemoTimers();
     activeStep = idx;
-    if (idx === 0 && scannedCount >= heroCatalog.length) {
-      scannedCount = 0;
+    if (reducedMotion) {
+      scannedCount = idx + 1;
+      renderViewfinderTag(idx);
+      if (vfStageEl) {
+        vfStageEl.classList.remove('out');
+        vfStageEl.classList.add('in');
+      }
+      setVfState('lock');
       renderHeroList(false);
-      animateTotalTo(0);
+      const targetUsd = heroCatalog.slice(0, scannedCount).reduce((s, it) => s + it.usd, 0);
+      displayedTotalUsd = targetUsd;
+      paintTotal(targetUsd);
+      return;
+    }
+    if (heroPaused && !userTriggered) return;
+    if (idx === 0 && scannedCount >= heroCatalog.length) {
+      scannedCount = 1;
+      renderHeroList(false);
+      animateTotalTo(heroCatalog[0].usd);
     }
     renderViewfinderTag(idx);
 
@@ -187,15 +209,15 @@
     }
 
     // Fase 2: el láser escanea la etiqueta
-    later(320, () => setVfState('scan'));
+    later(280, () => setVfState('scan'));
 
     // Fase 3: encuadre se fija en verde Chekash sobre el precio
-    later(1080, () => setVfState('lock'));
+    later(980, () => setVfState('lock'));
 
     // Fase 4: el producto entra en "Compra de hoy" y el Total rueda suavemente
-    later(1520, () => {
+    later(1380, () => {
       setVfState('added');
-      scannedCount = Math.max(scannedCount, idx + 1);
+      scannedCount = Math.max(1, idx + 1);
       renderHeroList(true);
       const targetUsd = heroCatalog.slice(0, scannedCount).reduce((s, it) => s + it.usd, 0);
       animateTotalTo(targetUsd);
@@ -207,8 +229,9 @@
     });
 
     // Fase 5: sale la etiqueta hacia la izquierda y entra el siguiente producto
-    const holdMs = idx === heroCatalog.length - 1 ? 3900 : 2850;
+    const holdMs = idx === heroCatalog.length - 1 ? 3700 : 2750;
     later(holdMs, () => {
+      if (heroPaused) return;
       if (vfStageEl) {
         vfStageEl.classList.remove('in');
         vfStageEl.classList.add('out');
@@ -216,7 +239,8 @@
       setVfState('idle');
     });
 
-    later(holdMs + 380, () => {
+    later(holdMs + 340, () => {
+      if (heroPaused) return;
       const next = (idx + 1) % heroCatalog.length;
       runScanStep(next);
     });
@@ -225,12 +249,12 @@
   demoStepBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.demoStep) || 0;
-      scannedCount = idx;
+      scannedCount = idx === 0 ? 1 : idx;
       const baseUsd = heroCatalog.slice(0, scannedCount).reduce((s, it) => s + it.usd, 0);
       displayedTotalUsd = baseUsd;
       renderHeroList(false);
       paintTotal(baseUsd);
-      runScanStep(idx);
+      runScanStep(idx, true);
     });
   });
 
@@ -243,11 +267,37 @@
   });
 
   const startHeroDemo = () => {
-    scannedCount = 0;
-    displayedTotalUsd = 0;
+    activeStep = 0;
+    scannedCount = 1;
+    displayedTotalUsd = heroCatalog[0].usd;
     renderHeroPhone();
-    runScanStep(0);
+    if (vfStageEl) {
+      vfStageEl.classList.remove('out');
+      vfStageEl.classList.add('in');
+    }
+    setVfState('lock');
+    if (reducedMotion) return;
+    later(1600, () => {
+      if (!heroPaused) runScanStep(1);
+    });
   };
+
+  const heroDevice = $('.device-frame');
+  if (heroDevice && !reducedMotion && 'IntersectionObserver' in window) {
+    new IntersectionObserver(entries => {
+      const visible = entries[0].isIntersecting;
+      heroDevice.classList.toggle('is-offscreen', !visible);
+      if (!visible) {
+        heroPaused = true;
+        clearDemoTimers();
+      } else if (heroPaused) {
+        heroPaused = false;
+        later(600, () => {
+          if (!heroPaused) runScanStep((activeStep + 1) % heroCatalog.length);
+        });
+      }
+    }, { threshold: 0.15 }).observe(heroDevice);
+  }
 
   /* ---- 6. Simulador interactivo de Compras en equipo (#equipo) ---- */
   const teamExtras = [
@@ -336,7 +386,7 @@
     const capEl = $('[data-budget-cap]');
     if (capEl) capEl.textContent = '$' + budgetCap;
     if (fill) {
-      fill.style.width = pct + '%';
+      fill.style.transform = `scaleX(${Math.max(0.02, pct / 100)})`;
       fill.classList.toggle('over', rem < 0);
       fill.classList.toggle('warn', rem >= 0 && pct >= 80);
     }
@@ -402,6 +452,35 @@
     new IntersectionObserver(entries => {
       mobBar.classList.toggle('show', !entries[0].isIntersecting);
     }, { threshold: 0.1 }).observe(heroCta);
+  }
+
+  /* ---- 13. Revelado sutil al scroll (una sola vez, GPU-only transform + opacity) ---- */
+  if (!reducedMotion && 'IntersectionObserver' in window) {
+    const groups = [
+      '#escaner .fl-row',
+      '#equipo .shared-ticket, #equipo .team-copy',
+      '#factura .receipt-sheet, #factura .audit-verdict',
+      '#calculadora .calc-info, #calculadora .pc-wrap',
+      '#privacidad .privacy-ledger li',
+      '#planes .plan-col',
+      '#preguntas .faq-ledger'
+    ];
+    const targets = [];
+    groups.forEach(sel => {
+      $$(sel).forEach((el, idx) => {
+        el.classList.add('reveal-item');
+        el.style.setProperty('--reveal-delay', `${Math.min(idx, 3) * 60}ms`);
+        targets.push(el);
+      });
+    });
+    const revealObs = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        revealObs.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    targets.forEach(el => revealObs.observe(el));
   }
 
   startHeroDemo();

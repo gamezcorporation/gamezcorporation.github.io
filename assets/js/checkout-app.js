@@ -80,15 +80,54 @@ function parseAmountInput(raw) {
   return Number(clean.replace(",", "."));
 }
 
-function showAlert(el, message, type = "error") {
+function normalizeErrorMessage(raw, fallback = "No pudimos completar la solicitud. Intenta de nuevo.") {
+  const msg = String(raw || "").trim();
+  if (!msg) return fallback;
+  const lower = msg.toLowerCase();
+  if (
+    lower.includes("failed to fetch") ||
+    lower.includes("load failed") ||
+    lower.includes("networkerror") ||
+    lower.includes("network request failed") ||
+    lower.includes("fetch failed")
+  ) {
+    return fallback;
+  }
+  return msg;
+}
+
+function showAlert(el, message, type = "error", retryAction = null) {
   if (!el) return;
+  clearEl(el);
   if (!message) {
     el.hidden = true;
-    el.textContent = "";
+    el.className = "alert";
     return;
   }
-  el.className = `alert alert-${type}`;
-  el.textContent = message;
+  const cleanMsg = normalizeErrorMessage(message);
+  if (typeof retryAction === "function") {
+    el.className = `alert alert-${type} alert-with-action`;
+    const span = document.createElement("span");
+    span.className = "alert-msg";
+    span.textContent = cleanMsg;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-outline btn-sm alert-retry-btn";
+    btn.textContent = "Reintentar";
+    btn.addEventListener("click", async () => {
+      setLoadingButton(btn, true, "Reintentando…", "Reintentar");
+      try {
+        await retryAction();
+      } finally {
+        if (btn.isConnected) setLoadingButton(btn, false, "", "Reintentar");
+      }
+    });
+    el.appendChild(span);
+    el.appendChild(btn);
+  } else {
+    el.className = `alert alert-${type}`;
+    el.textContent = cleanMsg;
+  }
   el.hidden = false;
 }
 
@@ -466,7 +505,28 @@ async function loadCheckoutConfig() {
     updatePlanSelectionUI();
     showAlert($("global-alert"), "");
   } catch (err) {
-    showAlert($("global-alert"), err.message || "No pudimos cargar los precios vigentes.", "error");
+    const fallbackMsg =
+      "No pudimos consultar la tasa BCV en este momento. Puedes continuar con Binance Pay (USDT) o reintentar.";
+    const displayMsg = normalizeErrorMessage(err?.message, fallbackMsg);
+    showAlert($("global-alert"), displayMsg, "warn", () => loadCheckoutConfig());
+
+    const bcvBox = $("bcv-box");
+    if (bcvBox) {
+      clearEl(bcvBox);
+      const strong = document.createElement("strong");
+      strong.textContent = "Tasa BCV no disponible temporalmente";
+      bcvBox.appendChild(strong);
+      bcvBox.appendChild(document.createElement("br"));
+      bcvBox.appendChild(document.createTextNode("Binance Pay en USDT sigue disponible (USD 19,99 anual · USD 2,99 mensual)."));
+    }
+    const vesY = $("price-ves-yearly");
+    const vesM = $("price-ves-monthly");
+    if (vesY) vesY.textContent = "Tasa BCV pendiente · Disponible en USDT";
+    if (vesM) vesM.textContent = "Tasa BCV pendiente · Disponible en USDT";
+    const bnAmt = $("bn-amount");
+    if (bnAmt && !bnAmt.value) {
+      bnAmt.value = state.selectedPlan === "yearly" ? "19.99" : "2.99";
+    }
   }
 }
 
