@@ -5,62 +5,322 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Chekash Admin — Verificación de pagos</title>
-<meta name="theme-color" content="#080D0A">
+<meta name="theme-color" content="#06140D">
 <meta name="color-scheme" content="dark">
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
+<link rel="icon" href="../assets/icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32x32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="../assets/css/premium.css?v=20261220-v13">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/css/premium.css?v=20261220-v16">
+<link rel="stylesheet" href="../assets/css/admin.css?v=20261220-v16">
 </head>
 <body>
 <header class="pm-header">
-  <div class="wrap-narrow pm-header-in">
+  <div class="wrap-admin pm-header-in adm-header-in">
     <a class="brand" href="../premium/">
       <span>chekash<i>.</i> admin</span>
     </a>
-    <div class="pm-header-actions">
+    <div class="pm-header-actions adm-header-actions">
+      <span id="admin-last-sync" class="adm-sync-pill mono" hidden></span>
+      <button class="btn btn-outline btn-sm" id="admin-autorefresh" type="button" aria-pressed="false" hidden>Auto 30s: Off</button>
       <button class="btn btn-outline btn-sm" id="admin-refresh" type="button" hidden>Actualizar</button>
       <button class="btn btn-outline btn-sm" id="admin-logout" type="button" hidden>Salir</button>
     </div>
   </div>
 </header>
 
-<main class="pm-main">
-  <div class="wrap-narrow">
-    <div id="admin-alert" class="alert" hidden></div>
+<main class="pm-main adm-main">
+  <div class="wrap-admin">
+    <div id="admin-alert" class="alert" role="status" aria-live="polite" hidden></div>
 
-    <section class="card" id="admin-login-card" style="max-width:440px;margin-inline:auto">
-      <h1 class="card-title">Panel de respaldo</h1>
-      <p class="card-sub">Acceso restringido a administradores con rol verificado en Supabase.</p>
+    <!-- Acceso administrador -->
+    <section class="card adm-login-card" id="admin-login-card">
+      <div class="adm-login-badge">
+        <span class="badge badge-lime">Acceso protegido</span>
+      </div>
+      <h1 class="card-title">Panel administrativo</h1>
+      <p class="card-sub">Acceso restringido a cuentas con rol verificado en Supabase para gestionar pagos, usuarios Premium y configuración de cobro.</p>
       <form id="admin-login-form" class="form-grid">
         <div class="field">
           <label for="adm-email">Correo administrador</label>
-          <input id="adm-email" type="email" autocomplete="email" required>
+          <input id="adm-email" type="email" autocomplete="email" placeholder="admin@chekash.com" required>
         </div>
         <div class="field">
           <label for="adm-pass">Contraseña</label>
           <input id="adm-pass" type="password" autocomplete="current-password" required>
         </div>
-        <button type="submit" class="btn btn-lime btn-block" id="adm-login-btn">Entrar</button>
+        <button type="submit" class="btn btn-lime btn-block" id="adm-login-btn">Entrar al panel</button>
       </form>
     </section>
 
+    <!-- Panel principal -->
     <section id="admin-panel" hidden>
-      <div class="inline-actions" style="margin-bottom:18px;margin-top:0">
-        <h1 class="card-title" style="font-size:1.5rem">Solicitudes de pago</h1>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn btn-lime btn-sm" data-filter="pending">Pendientes</button>
-          <button type="button" class="btn btn-outline btn-sm" data-filter="approved">Aprobadas</button>
-          <button type="button" class="btn btn-outline btn-sm" data-filter="rejected">Rechazadas</button>
-          <button type="button" class="btn btn-outline btn-sm" data-filter="all">Todas</button>
+      <!-- KPIs -->
+      <div class="adm-kpi-grid" aria-label="Resumen operativo">
+        <article class="adm-kpi" id="kpi-card-pending">
+          <span class="adm-kpi-label">Pendientes</span>
+          <strong class="adm-kpi-val mono" id="kpi-pending">—</strong>
+          <span class="adm-kpi-sub" id="kpi-pending-sub">Por verificar</span>
+        </article>
+        <article class="adm-kpi">
+          <span class="adm-kpi-label">Aprobadas</span>
+          <strong class="adm-kpi-val mono" id="kpi-approved">—</strong>
+          <span class="adm-kpi-sub" id="kpi-approved-sub">En esta vista</span>
+        </article>
+        <article class="adm-kpi">
+          <span class="adm-kpi-label">Ingresos USD</span>
+          <strong class="adm-kpi-val mono" id="kpi-usd">—</strong>
+          <span class="adm-kpi-sub" id="kpi-usd-sub">Pagos aprobados</span>
+        </article>
+        <article class="adm-kpi">
+          <span class="adm-kpi-label" id="kpi-ves-label">Pago Móvil Bs.</span>
+          <strong class="adm-kpi-val mono" id="kpi-ves">—</strong>
+          <span class="adm-kpi-sub" id="kpi-ves-sub">Reportado aprobado</span>
+        </article>
+      </div>
+
+      <!-- Navegación entre módulos -->
+      <nav class="adm-nav" role="tablist" aria-label="Módulos de administración">
+        <button type="button" class="adm-nav-btn" role="tab" data-section="requests" aria-selected="true">
+          <span>Solicitudes</span>
+          <span class="adm-nav-pill mono" id="nav-pending-badge" hidden>0</span>
+        </button>
+        <button type="button" class="adm-nav-btn" role="tab" data-section="users" aria-selected="false">
+          <span>Usuarios Premium</span>
+        </button>
+        <button type="button" class="adm-nav-btn" role="tab" data-section="config" aria-selected="false">
+          <span>Configuración</span>
+        </button>
+      </nav>
+
+      <!-- ================================================================
+           MÓDULO 1: SOLICITUDES DE PAGO
+           ================================================================ -->
+      <div id="section-requests" class="adm-section">
+        <div class="card adm-toolbar-card">
+          <div class="adm-toolbar-top">
+            <div class="adm-filter-group" role="group" aria-label="Filtrar por estado">
+              <button type="button" class="btn btn-lime btn-sm" data-filter="pending">Pendientes</button>
+              <button type="button" class="btn btn-outline btn-sm" data-filter="approved">Aprobadas</button>
+              <button type="button" class="btn btn-outline btn-sm" data-filter="rejected">Rechazadas</button>
+              <button type="button" class="btn btn-outline btn-sm" data-filter="all">Todas</button>
+            </div>
+            <div class="adm-filter-group" role="group" aria-label="Filtrar por método">
+              <button type="button" class="adm-chip is-active" data-method="all">Todos</button>
+              <button type="button" class="adm-chip" data-method="pago_movil">Pago Móvil</button>
+              <button type="button" class="adm-chip" data-method="binance">Binance Pay</button>
+            </div>
+          </div>
+
+          <div class="adm-toolbar-bottom">
+            <div class="adm-search-wrap">
+              <input id="adm-search" type="search" placeholder="Buscar por correo, referencia, teléfono, banco o Binance ID…" autocomplete="off">
+              <button type="button" id="adm-search-clear" class="adm-search-clear" aria-label="Limpiar búsqueda" hidden>×</button>
+            </div>
+            <div class="adm-toolbar-meta">
+              <span id="adm-result-count" class="adm-count-text mono">0 resultados</span>
+              <button type="button" id="adm-export-csv" class="btn btn-outline btn-sm">Exportar CSV</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="admin-list" class="admin-table"></div>
+      </div>
+
+      <!-- ================================================================
+           MÓDULO 2: USUARIOS PREMIUM (BLOQUE 2 · SQL 025)
+           ================================================================ -->
+      <div id="section-users" class="adm-section" hidden>
+        <div id="users-sql-banner" class="alert alert-warn" hidden>
+          Para usar la gestión manual de usuarios y ver la lista de suscripciones activas, ejecuta la migración <strong class="mono">backend/sql/025_admin_panel_avanzado.sql</strong> en el SQL Editor de Supabase y pulsa «Actualizar».
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Buscar y gestionar usuario</h2>
+          <p class="card-sub">Consulta el estado real de una cuenta por correo para activar, extender o revocar Chekash Premium sin esperar comprobante.</p>
+          <form id="user-lookup-form" class="adm-lookup-form">
+            <div class="field" style="flex:1 1 260px">
+              <label for="lookup-email">Correo del usuario</label>
+              <input id="lookup-email" type="email" placeholder="cliente@correo.com" required>
+            </div>
+            <button type="submit" class="btn btn-lime" id="lookup-btn">Buscar cuenta</button>
+          </form>
+
+          <div id="user-lookup-result" class="adm-user-result" hidden></div>
+        </div>
+
+        <div class="card">
+          <div class="adm-section-head">
+            <div>
+              <h2 class="card-title">Suscripciones Web registradas</h2>
+              <p class="card-sub" style="margin-bottom:0">Ordenadas por vencimiento próximo primero para detectar renovaciones a tiempo.</p>
+            </div>
+            <div class="adm-filter-group">
+              <button type="button" class="adm-chip is-active" data-ent-filter="active">Activos</button>
+              <button type="button" class="adm-chip" data-ent-filter="expired">Vencidos</button>
+              <button type="button" class="adm-chip" data-ent-filter="all">Todos</button>
+              <button type="button" class="btn btn-outline btn-sm" id="entitlements-refresh">Recargar</button>
+            </div>
+          </div>
+          <div id="entitlements-list" class="adm-ent-list"></div>
         </div>
       </div>
-      <div id="admin-list" class="admin-table"></div>
+
+      <!-- ================================================================
+           MÓDULO 3: CONFIGURACIÓN DE COBRO EN CALIENTE (BLOQUE 2 · SQL 025)
+           ================================================================ -->
+      <div id="section-config" class="adm-section" hidden>
+        <div id="config-sql-banner" class="alert alert-warn" hidden>
+          Para editar precios, datos bancarios, Binance Pay o la tasa BCV manual desde la web, ejecuta la migración <strong class="mono">backend/sql/025_admin_panel_avanzado.sql</strong> en el SQL Editor de Supabase y pulsa «Actualizar».
+        </div>
+
+        <div class="card" id="config-card">
+          <div class="adm-section-head">
+            <div>
+              <h2 class="card-title">Configuración de cobro en vivo</h2>
+              <p class="card-sub" style="margin-bottom:0">Los cambios se aplican al instante en <span class="mono">chekash.com/premium/</span> sin volver a desplegar código.</p>
+            </div>
+            <span id="cfg-updated-at" class="adm-count-text mono"></span>
+          </div>
+
+          <div id="cfg-bcv-status" class="adm-bcv-banner" hidden></div>
+
+          <form id="config-form" class="form-grid">
+            <!-- Interruptores -->
+            <div class="adm-switch-grid">
+              <label class="adm-switch-card" for="cfg-checkout-enabled">
+                <div>
+                  <strong>Checkout web habilitado</strong>
+                  <span>Apágalo para pausar nuevos reportes en mantenimiento.</span>
+                </div>
+                <input type="checkbox" id="cfg-checkout-enabled" class="adm-switch">
+              </label>
+              <label class="adm-switch-card" for="cfg-pm-enabled">
+                <div>
+                  <strong>Pago Móvil (Bs.)</strong>
+                  <span>Mostrar opción de transferencia bancaria a tasa BCV.</span>
+                </div>
+                <input type="checkbox" id="cfg-pm-enabled" class="adm-switch">
+              </label>
+              <label class="adm-switch-card" for="cfg-binance-enabled">
+                <div>
+                  <strong>Binance Pay (USDT)</strong>
+                  <span>Mostrar opción de pago en cripto sin comisión.</span>
+                </div>
+                <input type="checkbox" id="cfg-binance-enabled" class="adm-switch">
+              </label>
+            </div>
+
+            <!-- Precios y tasa BCV -->
+            <div class="adm-fieldset-title">Precios y tasa BCV</div>
+            <div class="adm-form-row-3">
+              <div class="field">
+                <label for="cfg-monthly-usd">Plan Mensual 30d (USD)</label>
+                <input id="cfg-monthly-usd" type="number" step="0.01" min="0.01" max="1000" class="mono" required>
+              </div>
+              <div class="field">
+                <label for="cfg-yearly-usd">Plan Anual 365d (USD)</label>
+                <input id="cfg-yearly-usd" type="number" step="0.01" min="0.01" max="5000" class="mono" required>
+              </div>
+              <div class="field">
+                <label for="cfg-manual-bcv">Tasa BCV manual (Bs./USD)</label>
+                <div class="adm-input-inline">
+                  <input id="cfg-manual-bcv" type="number" step="0.0001" min="0.0001" placeholder="Automática" class="mono">
+                  <button type="button" id="cfg-clear-bcv" class="btn btn-outline btn-sm">Auto</button>
+                </div>
+                <span class="field-hint">Déjalo vacío para usar la tasa BCV automática.</span>
+              </div>
+            </div>
+
+            <!-- Datos de Pago Móvil -->
+            <div class="adm-fieldset-title">Datos de recepción · Pago Móvil</div>
+            <div class="form-row-2">
+              <div class="field">
+                <label for="cfg-pm-bank-code">Banco receptor</label>
+                <select id="cfg-pm-bank-code" required>
+                  <option value="0102">0102 · Banco de Venezuela</option>
+                  <option value="0104">0104 · Venezolano de Crédito</option>
+                  <option value="0105">0105 · Banco Mercantil</option>
+                  <option value="0108">0108 · Banco Provincial</option>
+                  <option value="0114">0114 · Bancaribe</option>
+                  <option value="0115">0115 · Banco Exterior</option>
+                  <option value="0128">0128 · Banco Caroní</option>
+                  <option value="0134">0134 · Banesco</option>
+                  <option value="0137">0137 · Sofitasa</option>
+                  <option value="0138">0138 · Banco Plaza</option>
+                  <option value="0151">0151 · BFC Banco Fondo Común</option>
+                  <option value="0156">0156 · 100% Banco</option>
+                  <option value="0157">0157 · DelSur</option>
+                  <option value="0163">0163 · Banco del Tesoro</option>
+                  <option value="0166">0166 · Banco Agrícola</option>
+                  <option value="0168">0168 · Bancrecer</option>
+                  <option value="0169">0169 · Mi Banco</option>
+                  <option value="0171">0171 · Banco Activo</option>
+                  <option value="0172">0172 · Bancamiga</option>
+                  <option value="0173">0173 · Banco Internacional de Desarrollo</option>
+                  <option value="0174">0174 · Banplus</option>
+                  <option value="0175">0175 · Banco Digital de los Trabajadores</option>
+                  <option value="0177">0177 · BANFANB</option>
+                  <option value="0191">0191 · BNC Banco Nacional de Crédito</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfg-pm-bank-name">Nombre visible del banco</label>
+                <input id="cfg-pm-bank-name" type="text" minlength="2" maxlength="80" required>
+              </div>
+            </div>
+            <div class="adm-form-row-3">
+              <div class="field">
+                <label for="cfg-pm-phone">Teléfono</label>
+                <input id="cfg-pm-phone" type="tel" minlength="10" maxlength="20" class="mono" required>
+              </div>
+              <div class="field">
+                <label for="cfg-pm-id-doc">Cédula / RIF</label>
+                <input id="cfg-pm-id-doc" type="text" minlength="5" maxlength="20" class="mono" required>
+              </div>
+              <div class="field">
+                <label for="cfg-pm-holder">Titular</label>
+                <input id="cfg-pm-holder" type="text" minlength="2" maxlength="100" required>
+              </div>
+            </div>
+
+            <!-- Datos de Binance Pay -->
+            <div class="adm-fieldset-title">Datos de recepción · Binance Pay</div>
+            <div class="adm-form-row-3">
+              <div class="field">
+                <label for="cfg-binance-id">Binance Pay ID</label>
+                <input id="cfg-binance-id" type="text" minlength="2" maxlength="100" class="mono" required>
+              </div>
+              <div class="field">
+                <label for="cfg-binance-email">Correo Binance (opcional)</label>
+                <input id="cfg-binance-email" type="email" maxlength="200" placeholder="Opcional">
+              </div>
+              <div class="field">
+                <label for="cfg-binance-holder">Titular Binance</label>
+                <input id="cfg-binance-holder" type="text" minlength="2" maxlength="100" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cfg-binance-note">Nota visible en Binance Pay</label>
+              <input id="cfg-binance-note" type="text" maxlength="300">
+            </div>
+
+            <div class="adm-config-actions">
+              <button type="submit" class="btn btn-lime" id="cfg-save-btn">Guardar configuración</button>
+              <button type="button" class="btn btn-outline" id="cfg-reload-btn">Descartar cambios</button>
+            </div>
+          </form>
+        </div>
+      </div>
     </section>
   </div>
 </main>
 
-<script type="module" src="../assets/js/admin-app.js?v=20261219"></script>
+<div id="admin-toast" class="adm-toast" role="status" aria-live="polite" hidden></div>
+
+<script type="module" src="../assets/js/admin-app.js?v=20261220-v16"></script>
 </body>
 </html>

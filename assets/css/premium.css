@@ -204,11 +204,15 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 }
 
 .pm-hero { margin-bottom: 26px; }
+.pm-hero-wizard {
+  max-width: 920px;
+  margin: 0 auto 24px;
+}
 .pm-hero h1 {
   font-family: var(--font-display);
-  font-size: clamp(1.9rem, 4vw, 2.75rem);
+  font-size: clamp(1.9rem, 4vw, 2.7rem);
   font-weight: 800;
-  line-height: 1.06;
+  line-height: 1.08;
   letter-spacing: -0.032em;
   margin-bottom: 8px;
   color: var(--ink);
@@ -216,14 +220,14 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 .pm-hero p {
   color: var(--ink-muted);
   font-size: 1rem;
-  max-width: 62ch;
+  max-width: 60ch;
 }
 
 .trust-strip {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 22px;
-  padding: 16px 0 0;
+  padding: 14px 0 0;
   margin: 0;
   list-style: none;
 }
@@ -231,65 +235,404 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.9rem;
+  font-size: 0.89rem;
   font-weight: 600;
   color: var(--ink);
 }
 .trust-strip .i { color: var(--lime); }
 
+/* ---------- STEPPER PROGRESIVO DE 3 PASOS ---------- */
 .step-track {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 18px 0 0;
-  padding: 14px 0 0;
+  gap: 10px 12px;
+  margin: 20px 0 0;
+  padding: 16px 0 0;
   border-top: 1px solid var(--border);
   list-style: none;
 }
-.step-track li {
+.step-item {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  transition: opacity 180ms ease;
+}
+@media (min-width: 640px) {
+  .step-track { flex-wrap: nowrap; gap: 0; }
+  .step-item { flex: 1 1 0; }
+  .step-item:last-child { flex: 0 0 auto; }
+  .step-item:not(:last-child)::after {
+    content: "";
+    flex: 1 1 24px;
+    height: 1px;
+    margin: 0 14px;
+    background: var(--border);
+    transition: background-color 200ms ease;
+  }
+  .step-item[data-state="done"]:not(:last-child)::after {
+    background: rgba(182, 242, 58, 0.45);
+  }
+}
+.step-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--ink-muted);
+  white-space: nowrap;
 }
+button.step-trigger {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.step-trigger.is-static { cursor: default; }
+
 .step-num {
-  width: 24px; height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex: none;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+/* Estado activo (--lime) */
+.step-item[data-state="active"] { opacity: 1; }
+.step-item[data-state="active"] .step-trigger {
+  background: rgba(182, 242, 58, 0.08);
+  border-color: var(--border-strong);
+}
+.step-item[data-state="active"] .step-num {
   background: var(--lime);
   color: var(--on-lime);
-  font-size: 0.78rem;
+  box-shadow: 0 0 0 3px rgba(182, 242, 58, 0.18);
+}
+.step-item[data-state="active"] .step-label {
+  color: var(--ink);
   font-weight: 700;
 }
 
-/* ---------- GRID MOBILE-FIRST: plan -> flow -> perks ---------- */
-.pm-grid {
-  display: grid;
-  gap: 20px;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    "plan"
-    "flow"
-    "perks";
+/* Estado completado (check verde esmeralda) */
+.step-item[data-state="done"] { opacity: 1; }
+.step-item[data-state="done"] .step-num {
+  background: var(--green-soft);
+  border: 1.5px solid var(--lime);
+  color: var(--lime);
 }
-.pm-plan-card { grid-area: plan; }
-.pm-flow-card { grid-area: flow; }
-.pm-perks-card { grid-area: perks; }
-
-@media (min-width: 900px) {
-  .pm-grid {
-    gap: 24px;
-    grid-template-columns: 380px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      "plan flow"
-      "perks flow";
-    align-items: start;
+.step-item[data-state="done"] .step-label {
+  color: var(--green-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .step-item[data-state="done"] button.step-trigger:hover {
+    background: rgba(182, 242, 58, 0.07);
+    border-color: var(--green-border);
   }
+}
+
+/* Estado pendiente (atenuado) */
+.step-item[data-state="pending"] { opacity: 0.48; }
+.step-item[data-state="pending"] .step-num {
+  background: var(--surface-2);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--ink-muted);
+}
+.step-item[data-state="pending"] .step-label {
+  color: var(--ink-muted);
+}
+
+/* ---------- CONTENEDORES DEL WIZARD ---------- */
+.wizard-pane:not([hidden]) {
+  animation: pmStepIn 220ms var(--ease-enter);
+}
+@keyframes pmStepIn {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.wizard-narrow-auth {
+  max-width: 500px;
+  margin-inline: auto;
+}
+.wizard-narrow-checkout {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+/* Barra discreta de sesión activa en Paso 1 */
+.session-banner {
+  max-width: 920px;
+  margin: 0 auto 18px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+.session-banner-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+.session-banner-text strong { color: var(--ink); }
+
+/* Barra resumen del plan elegido en Pasos 2 y 3 */
+.plan-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
+.plan-summary-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.plan-summary-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+.plan-summary-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.plan-summary-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.plan-summary-price {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--lime);
+}
+.plan-summary-email {
+  font-size: 0.83rem;
+  color: var(--ink-muted);
+  word-break: break-word;
+}
+
+/* ---------- PASO 1: TARJETAS DE PLANES LADO A LADO ---------- */
+.plans-showcase {
+  max-width: 920px;
+  margin-inline: auto;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 720px) {
+  .plans-showcase {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+}
+
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  transition: transform 180ms var(--ease-enter), border-color 180ms ease;
+}
+@media (min-width: 600px) {
+  .plan-card { padding: 28px; }
+}
+.plan-card-featured {
+  background: linear-gradient(165deg, rgba(182, 242, 58, 0.09) 0%, var(--surface) 46%);
+  border: 1.5px solid var(--lime);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.44),
+    0 0 0 1px rgba(182, 242, 58, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.plan-card.is-selected:not(.plan-card-featured) {
+  border-color: var(--border-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .plan-card:hover { transform: translateY(-2px); }
+}
+
+.plan-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.plan-card-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.plan-card-kicker {
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.plan-card-pricing {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+}
+.plan-price-usd {
+  font-size: clamp(1.65rem, 3vw, 2.05rem);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.15;
+}
+.plan-price-usd small {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin-left: 2px;
+}
+.plan-price-eq {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.plan-price-ves {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--lime);
+  margin-top: 2px;
+}
+
+.plan-card-note {
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+  flex: 1;
+}
+.plan-cta { margin-top: 4px; }
+
+/* Píldora / barra discreta de tasa BCV oficial */
+.bcv-pill {
+  max-width: 920px;
+  margin: 16px auto 0;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: rgba(7, 23, 15, 0.85);
+  border: 1px solid var(--border);
+  font-size: 0.83rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+}
+.bcv-pill strong { color: var(--ink); font-weight: 700; }
+
+/* ---------- BENEFICIOS PROTAGONISTAS (GRID 3x2) ---------- */
+.perks-section {
+  max-width: 920px;
+  margin: 42px auto 0;
+}
+.perks-section-head {
+  margin-bottom: 18px;
+}
+.perks-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.4vw, 1.55rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.perks-sub {
+  font-size: 0.94rem;
+  color: var(--ink-muted);
+}
+
+.perks-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+@media (min-width: 580px) {
+  .perks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+}
+@media (min-width: 880px) {
+  .perks-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+}
+
+.perk-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(14, 40, 27, 0.72);
+  border: 1px solid var(--border);
+}
+.perk-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--green-soft);
+  border: 1px solid var(--green-border);
+  color: var(--lime);
+}
+.perk-tile h3 {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 3px;
+  line-height: 1.3;
+}
+.perk-tile p {
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
 }
 
 /* ---------- TARJETAS OBSIDIAN EMERALD (#0E281B + BORDE ILUMINADO) ---------- */
@@ -311,7 +654,6 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   margin-bottom: 6px;
   color: var(--ink);
 }
-.perks-title { font-size: 1.08rem; margin-bottom: 12px; }
 .card-sub { color: var(--ink-muted); font-size: 0.94rem; margin-bottom: 16px; }
 .loading-row { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 0; }
 .confirm-title { margin-top: 12px; }
@@ -334,41 +676,6 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 .otp-fallback summary::-webkit-details-marker { display: none; }
 .otp-fallback summary:hover { color: var(--ink); }
 .otp-fallback[open] summary { margin-bottom: 12px; color: var(--lime); }
-
-/* ---------- SELECTOR DE PLAN ---------- */
-.plan-list { display: grid; gap: 12px; margin-bottom: 14px; }
-.plan-option {
-  width: 100%;
-  text-align: left;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 15px 16px;
-  min-height: 48px;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: transform 150ms var(--ease-enter), border-color 150ms ease, background-color 150ms ease;
-}
-.plan-option:active { transform: scale(0.985); transition-duration: 0ms; }
-@media (hover: hover) and (pointer: fine) {
-  .plan-option:hover {
-    border-color: var(--border-strong);
-    transform: translateY(-1px);
-  }
-}
-.plan-option[aria-pressed="true"] {
-  border: 1.5px solid var(--lime);
-  background: var(--selected-bg);
-  box-shadow: 0 0 0 3px rgba(182, 242, 58, 0.14);
-}
-.plan-option-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.plan-option-name { font-weight: 700; font-size: 1rem; color: var(--ink); }
 
 .badge {
   display: inline-flex;
@@ -394,37 +701,6 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink-muted);
   border: 1px solid var(--border);
-}
-
-.plan-price-usd { font-size: 1.4rem; font-weight: 700; color: var(--ink); }
-.plan-price-usd small { font-size: 0.85rem; font-weight: 500; color: var(--ink-muted); margin-left: 4px; }
-.plan-price-ves { font-size: 0.9rem; font-weight: 600; color: var(--lime); margin-top: 2px; }
-
-.bcv-box {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  font-size: 0.84rem;
-  color: var(--ink-muted);
-  line-height: 1.5;
-}
-.bcv-box strong { color: var(--ink); font-weight: 700; }
-
-.perk-list { display: grid; gap: 9px; padding: 0; margin: 0; list-style: none; }
-.perk-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  font-size: 0.93rem;
-  color: var(--ink-muted);
-}
-.perk-list li::before {
-  content: "✓";
-  color: var(--lime);
-  font-family: var(--font-mono);
-  font-weight: 700;
-  flex-shrink: 0;
 }
 
 /* ---------- TABS (ALTO CONTRASTE EN OSCURO) ---------- */
@@ -742,37 +1018,44 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   text-underline-offset: 3px;
 }
 
-.support-box {
-  margin-top: 22px;
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+/* ---------- FRANJA DE SOPORTE COMPACTA ENCIMA DEL FOOTER ---------- */
+.support-strip {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid var(--border-subtle);
+  background: rgba(10, 31, 20, 0.72);
+  padding: 18px 0;
+}
+.support-strip-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.support-strip-main {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 11px;
+  flex: 1 1 320px;
 }
-.support-box .i {
+.support-strip-main .i {
   color: var(--lime);
   margin-top: 2px;
 }
-.support-box strong {
-  display: block;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--ink);
-  margin-bottom: 3px;
-}
-.support-box p {
-  font-size: 0.85rem;
+.support-strip-main p {
+  font-size: 0.88rem;
   color: var(--ink-muted);
   line-height: 1.48;
 }
-.support-box a {
-  color: var(--lime);
+.support-strip-main strong {
+  color: var(--ink);
   font-weight: 700;
-  text-underline-offset: 3px;
-  word-break: break-word;
+}
+.support-strip-cta {
+  flex: none;
+  color: var(--lime);
+  border-color: var(--green-border);
 }
 
 /* ---------- COMPATIBILIDAD /admin/ (OBSIDIAN EMERALD) ---------- */
@@ -839,6 +1122,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 @keyframes pm-spin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
+  .wizard-pane:not([hidden]),
   #form-register:not([hidden]),
   #form-login:not([hidden]),
   #panel-pm:not([hidden]),
@@ -847,14 +1131,14 @@ h1, h2, h3, p, ul, ol { margin: 0; }
     animation: none !important;
   }
   .btn,
-  .plan-option,
+  .plan-card,
   .tab-btn,
   .copy-btn {
     transition-property: opacity, background-color, border-color, color !important;
     transition-duration: 120ms !important;
   }
   .btn:active,
-  .plan-option:active,
+  .plan-card:hover,
   .tab-btn:active,
   .copy-btn:active {
     transform: none !important;

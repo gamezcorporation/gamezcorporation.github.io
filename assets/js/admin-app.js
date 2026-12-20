@@ -1,189 +1,1198 @@
-// Chekash Web · Panel mínimo /admin/ protegido por RPC admin en Supabase (raw_app_meta_data.role = 'admin').
+// Chekash Web · Panel Administrativo Avanzado (/admin/)
+// Protegido por RPCs admin en Supabase (raw_app_meta_data.role = 'admin').
+// Renderizado 100% vía DOM APIs (sin innerHTML) para evitar XSS con datos de usuarios.
 import { getStoredSession, rpc, signIn, signOut } from "./supabase-client.js";
 
 const $ = (id) => document.getElementById(id);
-let currentFilter = "pending";
+
+const BASE_TITLE = "Chekash Admin — Verificación de pagos";
+const AUTO_REFRESH_MS = 30_000;
+
+const VE_BANKS = {
+  "0102": "Banco de Venezuela",
+  "0104": "Venezolano de Crédito",
+  "0105": "Banco Mercantil",
+  "0108": "Banco Provincial",
+  "0114": "Bancaribe",
+  "0115": "Banco Exterior",
+  "0128": "Banco Caroní",
+  "0134": "Banesco",
+  "0137": "Sofitasa",
+  "0138": "Banco Plaza",
+  "0151": "BFC Banco Fondo Común",
+  "0156": "100% Banco",
+  "0157": "DelSur",
+  "0163": "Banco del Tesoro",
+  "0166": "Banco Agrícola",
+  "0168": "Bancrecer",
+  "0169": "Mi Banco",
+  "0171": "Banco Activo",
+  "0172": "Bancamiga",
+  "0173": "Banco Internacional de Desarrollo",
+  "0174": "Banplus",
+  "0175": "Banco Digital de los Trabajadores",
+  "0177": "BANFANB",
+  "0191": "BNC Banco Nacional de Crédito",
+};
+
+const state = {
+  signedIn: false,
+  section: "requests", // requests | users | config
+  statusFilter: "pending", // pending | approved | rejected | all
+  methodFilter: "all", // all | pago_movil | binance
+  searchQuery: "",
+  requests: [],
+  filteredRequests: [],
+  globalStats: null, // poblado por admin_dashboard_stats() si SQL 025 existe
+  entitlements: [],
+  entFilter: "active", // active | expired | all
+  lastLookupEmail: "",
+  configLoaded: false,
+  entitlementsLoaded: false,
+  autoRefresh: false,
+  autoTimer: null,
+  toastTimer: null,
+};
+
+// ---------------------------------------------------------------------------
+// Utilidades de formato, UI y seguridad
+// ---------------------------------------------------------------------------
+function clearEl(el) {
+  while (el && el.firstChild) el.removeChild(el.firstChild);
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
 
 function showAlert(msg, type = "error") {
-  const el = $("admin-alert");
+  const box = $("admin-alert");
   if (!msg) {
-    el.hidden = true;
-    el.textContent = "";
+    box.hidden = true;
+    box.textContent = "";
     return;
   }
-  el.className = `alert alert-${type}`;
-  el.textContent = msg;
-  el.hidden = false;
+  box.className = `alert alert-${type}`;
+  box.textContent = msg;
+  box.hidden = false;
 }
 
-function clearEl(el) {
-  while (el.firstChild) el.removeChild(el.firstChild);
+function showToast(msg) {
+  const toast = $("admin-toast");
+  if (!toast) return;
+  toast.textContent = msg;
+  toast.hidden = false;
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 2400);
 }
 
-function fmtMoney(n) {
-  return Number(n || 0).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function fmtMoney(n, decimals = 2) {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return "0,00";
+  return num.toLocaleString("es-VE", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
 }
 
 function fmtDate(iso) {
   if (!iso) return "—";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("es-VE");
+  return Number.isNaN(d.getTime())
+    ? "—"
+    : d.toLocaleString("es-VE", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
 }
 
-function kv(label, value) {
-  const row = document.createElement("div");
-  row.className = "kv-item";
-  const a = document.createElement("span");
-  a.textContent = label;
-  const b = document.createElement("span");
-  b.className = "mono";
-  b.textContent = value;
-  row.appendChild(a);
-  row.appendChild(b);
+function fmtRelativeTime(iso) {
+  if (!iso) return "";
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return "";
+  const mins = Math.floor(ms / 60_000);
+  if (mins < 1) return "hace instantes";
+  if (mins < 60) return `hace ${mins} min`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `hace ${hrs} h`;
+  const days = Math.floor(hrs / 24);
+  return `hace ${days} d`;
+}
+
+function fmtBank(code) {
+  if (!code) return "—";
+  const name = VE_BANKS[code];
+  return name ? `${code} · ${name}` : code;
+}
+
+function fmtStatusLabel(status) {
+  if (status === "approved") return "Aprobada";
+  if (status === "rejected") return "Rechazada";
+  return "Pendiente";
+}
+
+function isMissingRpcError(err) {
+  const code = String(err?.data?.code || "");
+  const msg = String(err?.message || "").toLowerCase();
+  return (
+    err?.status === 404 ||
+    code === "PGRST202" ||
+    msg.includes("could not find the function") ||
+    msg.includes("does not exist")
+  );
+}
+
+function friendlyError(err, fallback = "No pudimos completar la operación.") {
+  const msg = String(err?.message || "").trim();
+  const lower = msg.toLowerCase();
+  if (lower.includes("failed to fetch") || lower.includes("networkerror")) {
+    return "No pudimos conectar con Supabase. Revisa tu conexión a internet e inténtalo de nuevo.";
+  }
+  return msg || fallback;
+}
+
+function isAuthDeniedError(err) {
+  const msg = String(err?.message || "").toLowerCase();
+  return (
+    err?.status === 401 ||
+    err?.status === 403 ||
+    msg.includes("administrador") ||
+    msg.includes("forbidden")
+  );
+}
+
+async function copyText(text, label = "Dato") {
+  const val = String(text || "").trim();
+  if (!val) return;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(val);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = val;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    showToast(`${label} copiado`);
+  } catch {
+    showToast("No se pudo copiar al portapapeles");
+  }
+}
+
+function updateSyncClock() {
+  const pill = $("admin-last-sync");
+  if (!pill) return;
+  const now = new Date();
+  pill.textContent = `Sinc. ${now.toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+  pill.hidden = !state.signedIn;
+}
+
+function kvRow(label, value, extraClass = "") {
+  const row = el("div", `kv-item${extraClass ? ` ${extraClass}` : ""}`);
+  row.appendChild(el("span", "", label));
+  row.appendChild(el("span", "mono", value));
   return row;
 }
 
+// ---------------------------------------------------------------------------
+// Semáforo automático de diferencia de monto
+// ---------------------------------------------------------------------------
+function evaluateAmountDelta(r) {
+  const reported = Number(r.reported_amount);
+  if (r.payment_method === "pago_movil") {
+    const expected = Number(r.expected_amount_ves);
+    if (!Number.isFinite(expected) || expected <= 0 || !Number.isFinite(reported)) {
+      return null;
+    }
+    const diff = reported - expected;
+    const tol = Math.max(1, expected * 0.01);
+    if (Math.abs(diff) <= tol) {
+      return { tone: "ok", text: "Monto exacto" };
+    }
+    const sign = diff > 0 ? "+" : "-";
+    const tone = diff < -tol ? "bad" : "warn";
+    return { tone, text: `${sign}Bs. ${fmtMoney(Math.abs(diff))}` };
+  }
+  const expectedUsd = Number(r.amount_usd);
+  if (!Number.isFinite(expectedUsd) || expectedUsd <= 0 || !Number.isFinite(reported)) {
+    return null;
+  }
+  const diff = reported - expectedUsd;
+  if (Math.abs(diff) <= 0.05) {
+    return { tone: "ok", text: "Monto exacto" };
+  }
+  const sign = diff > 0 ? "+" : "-";
+  const tone = diff < -0.05 ? "bad" : "warn";
+  return { tone, text: `${sign}$${fmtMoney(Math.abs(diff))} USDT` };
+}
+
+function buildCustomerMailto(r) {
+  const email = String(r.user_email || "").trim();
+  if (!email) return null;
+  const planName = r.plan_type === "yearly" ? "Anual (365 días)" : "Mensual (30 días)";
+  const subject =
+    r.status === "rejected"
+      ? `Chekash Premium — Revisión de tu pago (Ref. ${r.reference_raw})`
+      : `Chekash Premium — Consulta sobre tu comprobante (Ref. ${r.reference_raw})`;
+  const body = [
+    "Hola,",
+    "",
+    `Te escribimos desde el equipo de Chekash respecto a tu solicitud del plan ${planName} con referencia ${r.reference_raw}.`,
+    "",
+    "¿Podrías confirmarnos los datos del comprobante o enviarnos una captura respondiendo a este correo?",
+    "",
+    "Gracias,",
+    "Soporte Chekash (appchekash@gmail.com)",
+  ].join("\n");
+  return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+// ---------------------------------------------------------------------------
+// Estado de sesión y navegación entre módulos
+// ---------------------------------------------------------------------------
 function setSignedInUI(signedIn) {
+  state.signedIn = signedIn;
   $("admin-login-card").hidden = signedIn;
   $("admin-panel").hidden = !signedIn;
   $("admin-refresh").hidden = !signedIn;
   $("admin-logout").hidden = !signedIn;
-}
-
-async function loadRequests() {
-  const list = $("admin-list");
-  clearEl(list);
-  showAlert("");
-  try {
-    const rows = await rpc("admin_list_payment_requests", {
-      p_status: currentFilter,
-      p_limit: 50,
-    });
-    setSignedInUI(true);
-    if (!Array.isArray(rows) || rows.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "card";
-      empty.textContent = "No hay solicitudes en este filtro.";
-      list.appendChild(empty);
-      return;
-    }
-
-    rows.forEach((r) => {
-      const card = document.createElement("article");
-      card.className = "admin-req";
-
-      const head = document.createElement("div");
-      head.className = "admin-req-head";
-      const email = document.createElement("strong");
-      email.textContent = r.user_email || "—";
-      const badge = document.createElement("span");
-      badge.className = r.status === "approved" ? "badge badge-lime" : r.status === "rejected" ? "badge badge-alert" : "badge badge-amber";
-      badge.textContent = r.status;
-      head.appendChild(email);
-      head.appendChild(badge);
-      card.appendChild(head);
-
-      const kvBox = document.createElement("div");
-      kvBox.className = "kv-list";
-      kvBox.style.margin = "0";
-      kvBox.appendChild(kv("Plan", `${r.plan_type === "yearly" ? "Anual (365d)" : "Mensual (30d)"} · $${fmtMoney(r.amount_usd)}`));
-      kvBox.appendChild(kv("Método", r.payment_method === "binance" ? "Binance Pay" : "Pago Móvil"));
-      if (r.payment_method === "pago_movil") {
-        kvBox.appendChild(kv("Esperado / Reportado", `Bs. ${fmtMoney(r.expected_amount_ves)} / Bs. ${fmtMoney(r.reported_amount)}`));
-        kvBox.appendChild(kv("Banco / Teléfono", `${r.sender_bank_code || "—"} · ${r.sender_phone || "—"}`));
-      } else {
-        kvBox.appendChild(kv("Reportado USDT", `${fmtMoney(r.reported_amount)} USDT`));
-        kvBox.appendChild(kv("Emisor Binance", r.sender_binance_id || "—"));
-      }
-      kvBox.appendChild(kv("Referencia", `${r.reference_raw} (${r.reference_norm})`));
-      kvBox.appendChild(kv("Fecha", fmtDate(r.created_at)));
-      if (r.rejection_reason) kvBox.appendChild(kv("Motivo rechazo", r.rejection_reason));
-      if (r.granted_until) kvBox.appendChild(kv("Vigente hasta", fmtDate(r.granted_until)));
-      card.appendChild(kvBox);
-
-      if (r.status === "pending") {
-        const actions = document.createElement("div");
-        actions.className = "admin-req-actions";
-
-        const btnApprove = document.createElement("button");
-        btnApprove.type = "button";
-        btnApprove.className = "btn btn-lime btn-sm";
-        btnApprove.textContent = r.plan_type === "yearly" ? "Aprobar (+365d)" : "Aprobar (+30d)";
-        btnApprove.addEventListener("click", async () => {
-          btnApprove.disabled = true;
-          try {
-            await rpc("admin_review_payment_request", {
-              p_request_id: r.id,
-              p_action: "approve",
-              p_rejection_reason: null,
-            });
-            showAlert("Pago aprobado y días sumados.", "ok");
-            await loadRequests();
-          } catch (err) {
-            showAlert(err.message);
-            btnApprove.disabled = false;
-          }
-        });
-
-        const btnRejectRef = document.createElement("button");
-        btnRejectRef.type = "button";
-        btnRejectRef.className = "btn btn-danger btn-sm";
-        btnRejectRef.textContent = "Rechazar (Ref. no hallada)";
-        btnRejectRef.addEventListener("click", async () => {
-          btnRejectRef.disabled = true;
-          try {
-            await rpc("admin_review_payment_request", {
-              p_request_id: r.id,
-              p_action: "reject",
-              p_rejection_reason: "No encontramos esa referencia en nuestra cuenta. Verifica los dígitos e inténtalo de nuevo.",
-            });
-            showAlert("Pago rechazado.", "warn");
-            await loadRequests();
-          } catch (err) {
-            showAlert(err.message);
-            btnRejectRef.disabled = false;
-          }
-        });
-
-        const btnRejectAmt = document.createElement("button");
-        btnRejectAmt.type = "button";
-        btnRejectAmt.className = "btn btn-outline btn-sm";
-        btnRejectAmt.textContent = "Rechazar (Monto inválido)";
-        btnRejectAmt.addEventListener("click", async () => {
-          btnRejectAmt.disabled = true;
-          try {
-            await rpc("admin_review_payment_request", {
-              p_request_id: r.id,
-              p_action: "reject",
-              p_rejection_reason: "El monto recibido no coincide con el plan seleccionado.",
-            });
-            showAlert("Pago rechazado.", "warn");
-            await loadRequests();
-          } catch (err) {
-            showAlert(err.message);
-            btnRejectAmt.disabled = false;
-          }
-        });
-
-        actions.appendChild(btnApprove);
-        actions.appendChild(btnRejectRef);
-        actions.appendChild(btnRejectAmt);
-        card.appendChild(actions);
-      }
-
-      list.appendChild(card);
-    });
-  } catch (err) {
-    if (err.status === 401 || err.status === 403 || String(err.message).toLowerCase().includes("administrador")) {
-      setSignedInUI(false);
-    }
-    showAlert(err.message || "No pudimos cargar las solicitudes.");
+  $("admin-autorefresh").hidden = !signedIn;
+  $("admin-last-sync").hidden = !signedIn;
+  if (!signedIn) {
+    setAutoRefresh(false);
+    document.title = BASE_TITLE;
   }
 }
 
+function setActiveSection(section) {
+  state.section = section;
+  document.querySelectorAll("[data-section]").forEach((btn) => {
+    btn.setAttribute("aria-selected", btn.dataset.section === section ? "true" : "false");
+  });
+  $("section-requests").hidden = section !== "requests";
+  $("section-users").hidden = section !== "users";
+  $("section-config").hidden = section !== "config";
+
+  if (section === "users" && !state.entitlementsLoaded) {
+    loadEntitlements();
+  } else if (section === "config" && !state.configLoaded) {
+    loadConfig();
+  }
+}
+
+function setAutoRefresh(enabled) {
+  state.autoRefresh = Boolean(enabled);
+  const btn = $("admin-autorefresh");
+  if (btn) {
+    btn.setAttribute("aria-pressed", state.autoRefresh ? "true" : "false");
+    btn.textContent = state.autoRefresh ? "Auto 30s: On" : "Auto 30s: Off";
+    btn.classList.toggle("btn-autorefresh-on", state.autoRefresh);
+  }
+  clearInterval(state.autoTimer);
+  state.autoTimer = null;
+  if (state.autoRefresh && state.signedIn) {
+    state.autoTimer = setInterval(() => {
+      if (document.visibilityState !== "visible" || !state.signedIn) return;
+      if (state.section === "requests") {
+        loadRequests({ silent: true });
+      }
+    }, AUTO_REFRESH_MS);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// KPIs (globales con SQL 025 o fallback inmediato sobre filas cargadas)
+// ---------------------------------------------------------------------------
+function renderKpis() {
+  const stats = state.globalStats;
+  const pendingCard = $("kpi-card-pending");
+  const navPill = $("nav-pending-badge");
+
+  let pendingCount = 0;
+  let approvedCount = 0;
+  let usdTotal = 0;
+  let vesTotal = 0;
+
+  if (stats) {
+    pendingCount = Number(stats.pending_count || 0);
+    approvedCount = Number(stats.approved_count || 0);
+    usdTotal = Number(stats.approved_usd_total || 0);
+    vesTotal = Number(stats.approved_ves_total || 0);
+
+    $("kpi-pending").textContent = String(pendingCount);
+    $("kpi-pending-sub").textContent = pendingCount === 1 ? "1 pago esperando revisión" : "Pagos esperando revisión";
+
+    $("kpi-approved").textContent = String(approvedCount);
+    $("kpi-approved-sub").textContent = `${Number(stats.active_premium_users || 0)} Premium activos`;
+
+    $("kpi-usd").textContent = `$${fmtMoney(usdTotal)}`;
+    $("kpi-usd-sub").textContent = `$${fmtMoney(stats.approved_usd_30d || 0)} últimos 30 días`;
+
+    $("kpi-ves-label").textContent = "Pago Móvil Bs.";
+    $("kpi-ves").textContent = `Bs. ${fmtMoney(vesTotal)}`;
+    const exp7 = Number(stats.expiring_7d_users || 0);
+    $("kpi-ves-sub").textContent = exp7 > 0 ? `${exp7} vencen en ≤ 7 días` : "Total aprobado en Bs.";
+  } else {
+    // Fallback local (Bloque 1 sin SQL 025 todavía)
+    const rows = state.requests;
+    pendingCount = rows.filter((r) => r.status === "pending").length;
+    const approvedRows = rows.filter((r) => r.status === "approved");
+    approvedCount = approvedRows.length;
+    usdTotal = approvedRows.reduce((acc, r) => acc + Number(r.amount_usd || 0), 0);
+    vesTotal = approvedRows
+      .filter((r) => r.payment_method === "pago_movil")
+      .reduce((acc, r) => acc + Number(r.reported_amount || 0), 0);
+
+    $("kpi-pending").textContent = state.statusFilter === "pending" || state.statusFilter === "all" ? String(pendingCount) : "—";
+    $("kpi-pending-sub").textContent = "En filtro actual";
+
+    $("kpi-approved").textContent = state.statusFilter === "approved" || state.statusFilter === "all" ? String(approvedCount) : "—";
+    $("kpi-approved-sub").textContent = "En filtro actual";
+
+    $("kpi-usd").textContent = state.statusFilter === "approved" || state.statusFilter === "all" ? `$${fmtMoney(usdTotal)}` : "—";
+    $("kpi-usd-sub").textContent = "Aprobado en vista";
+
+    $("kpi-ves-label").textContent = "Pago Móvil Bs.";
+    $("kpi-ves").textContent = state.statusFilter === "approved" || state.statusFilter === "all" ? `Bs. ${fmtMoney(vesTotal)}` : "—";
+    $("kpi-ves-sub").textContent = "Aprobado en vista";
+  }
+
+  pendingCard.classList.toggle("has-pending", pendingCount > 0);
+  if (pendingCount > 0) {
+    navPill.textContent = String(pendingCount);
+    navPill.hidden = false;
+    document.title = `(${pendingCount}) ${BASE_TITLE}`;
+  } else {
+    navPill.hidden = true;
+    document.title = BASE_TITLE;
+  }
+}
+
+async function fetchGlobalStatsSafe() {
+  try {
+    const data = await rpc("admin_dashboard_stats", {});
+    if (data && typeof data === "object") {
+      state.globalStats = data;
+    }
+  } catch (err) {
+    if (isMissingRpcError(err)) {
+      state.globalStats = null;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// MÓDULO 1: Solicitudes de pago (carga, búsqueda, filtros, acciones y CSV)
+// ---------------------------------------------------------------------------
+function applyRequestFilters() {
+  const q = state.searchQuery.trim().toLowerCase();
+  const method = state.methodFilter;
+
+  state.filteredRequests = state.requests.filter((r) => {
+    if (method !== "all" && r.payment_method !== method) return false;
+    if (!q) return true;
+    const bankName = VE_BANKS[r.sender_bank_code] || "";
+    const haystack = [
+      r.user_email,
+      r.reference_raw,
+      r.reference_norm,
+      r.sender_phone,
+      r.sender_bank_code,
+      bankName,
+      r.sender_binance_id,
+      r.plan_type,
+      r.status,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+
+  renderRequestList();
+}
+
+function renderRequestList() {
+  const list = $("admin-list");
+  const countEl = $("adm-result-count");
+  const exportBtn = $("adm-export-csv");
+  clearEl(list);
+
+  const total = state.requests.length;
+  const shown = state.filteredRequests.length;
+  countEl.textContent =
+    shown === total
+      ? `${shown} ${shown === 1 ? "solicitud" : "solicitudes"}`
+      : `Mostrando ${shown} de ${total}`;
+  exportBtn.disabled = shown === 0;
+
+  if (shown === 0) {
+    const empty = el("div", "card adm-empty");
+    empty.textContent =
+      total === 0
+        ? "No hay solicitudes en este filtro."
+        : "Ninguna solicitud coincide con tu búsqueda o método seleccionado.";
+    list.appendChild(empty);
+    return;
+  }
+
+  state.filteredRequests.forEach((r) => {
+    const card = el("article", `admin-req${r.status === "pending" ? " is-pending" : ""}`);
+
+    // Cabecera
+    const head = el("div", "admin-req-head");
+    const ident = el("div", "adm-req-identity");
+    ident.appendChild(el("strong", "adm-req-email", r.user_email || "—"));
+
+    const meta = el("div", "adm-req-meta");
+    const planLabel = r.plan_type === "yearly" ? "Anual 365d" : "Mensual 30d";
+    meta.appendChild(el("span", "", `${planLabel} · $${fmtMoney(r.amount_usd)}`));
+    meta.appendChild(el("span", "", "•"));
+    meta.appendChild(el("span", "", r.payment_method === "binance" ? "Binance Pay" : "Pago Móvil"));
+    const rel = fmtRelativeTime(r.created_at);
+    if (rel) {
+      meta.appendChild(el("span", "", "•"));
+      meta.appendChild(el("span", "", rel));
+    }
+    ident.appendChild(meta);
+
+    const badges = el("div", "adm-req-badges");
+    const delta = evaluateAmountDelta(r);
+    if (delta) {
+      badges.appendChild(el("span", `adm-delta adm-delta-${delta.tone} mono`, delta.text));
+    }
+    const statusBadgeClass =
+      r.status === "approved"
+        ? "badge badge-lime"
+        : r.status === "rejected"
+          ? "badge badge-alert"
+          : "badge badge-amber";
+    badges.appendChild(el("span", statusBadgeClass, fmtStatusLabel(r.status)));
+
+    head.appendChild(ident);
+    head.appendChild(badges);
+    card.appendChild(head);
+
+    // Detalles clave-valor en grid 2 columnas
+    const kvBox = el("div", "adm-kv-grid");
+    if (r.payment_method === "pago_movil") {
+      kvBox.appendChild(
+        kvRow("Esperado / Reportado", `Bs. ${fmtMoney(r.expected_amount_ves)} / Bs. ${fmtMoney(r.reported_amount)}`)
+      );
+      kvBox.appendChild(kvRow("Tasa BCV aplicada", r.bcv_rate_applied ? `Bs. ${fmtMoney(r.bcv_rate_applied, 4)}` : "—"));
+      kvBox.appendChild(kvRow("Banco emisor", fmtBank(r.sender_bank_code)));
+      kvBox.appendChild(kvRow("Teléfono emisor", r.sender_phone || "—"));
+    } else {
+      kvBox.appendChild(kvRow("Esperado / Reportado", `$${fmtMoney(r.amount_usd)} / ${fmtMoney(r.reported_amount)} USDT`));
+      kvBox.appendChild(kvRow("Emisor Binance", r.sender_binance_id || "—"));
+    }
+    kvBox.appendChild(kvRow("Referencia", r.reference_raw || "—"));
+    kvBox.appendChild(kvRow("Fecha de envío", fmtDate(r.created_at)));
+    if (r.granted_until) {
+      kvBox.appendChild(kvRow("Premium vigente hasta", fmtDate(r.granted_until)));
+    }
+    if (r.reviewed_at) {
+      kvBox.appendChild(kvRow("Revisado", fmtDate(r.reviewed_at)));
+    }
+    if (r.rejection_reason) {
+      kvBox.appendChild(kvRow("Motivo rechazo", r.rejection_reason, "adm-kv-span"));
+    }
+    card.appendChild(kvBox);
+
+    // Herramientas rápidas (copiar ref, copiar correo, mailto, inspeccionar usuario)
+    const tools = el("div", "adm-req-tools");
+    const btnCopyRef = el("button", "adm-tool-btn", "Copiar ref.");
+    btnCopyRef.type = "button";
+    btnCopyRef.addEventListener("click", () => copyText(r.reference_raw, "Referencia"));
+    tools.appendChild(btnCopyRef);
+
+    const btnCopyEmail = el("button", "adm-tool-btn", "Copiar correo");
+    btnCopyEmail.type = "button";
+    btnCopyEmail.addEventListener("click", () => copyText(r.user_email, "Correo"));
+    tools.appendChild(btnCopyEmail);
+
+    const mailHref = buildCustomerMailto(r);
+    if (mailHref) {
+      const linkMail = el("a", "adm-tool-btn", "Escribir al cliente");
+      linkMail.href = mailHref;
+      tools.appendChild(linkMail);
+    }
+
+    if (r.user_email) {
+      const btnInspect = el("button", "adm-tool-btn", "Ver usuario");
+      btnInspect.type = "button";
+      btnInspect.addEventListener("click", () => {
+        setActiveSection("users");
+        $("lookup-email").value = r.user_email;
+        lookupUser(r.user_email);
+      });
+      tools.appendChild(btnInspect);
+    }
+    card.appendChild(tools);
+
+    // Acciones de aprobación / rechazo (solo pendientes)
+    if (r.status === "pending") {
+      const actions = el("div", "admin-req-actions");
+      const daysLabel = r.plan_type === "yearly" ? "+365d" : "+30d";
+
+      // Botón aprobar con confirmación en 2 pasos (evita clics accidentales)
+      const btnApprove = el("button", "btn btn-lime btn-sm", `Aprobar (${daysLabel})`);
+      btnApprove.type = "button";
+      let confirmTimer = null;
+      let awaitingConfirm = false;
+
+      const resetApprove = () => {
+        awaitingConfirm = false;
+        clearTimeout(confirmTimer);
+        btnApprove.classList.remove("btn-confirming");
+        btnApprove.textContent = `Aprobar (${daysLabel})`;
+      };
+
+      btnApprove.addEventListener("click", async () => {
+        if (!awaitingConfirm) {
+          awaitingConfirm = true;
+          btnApprove.classList.add("btn-confirming");
+          btnApprove.textContent = `¿Confirmar (${daysLabel})?`;
+          confirmTimer = setTimeout(resetApprove, 4500);
+          return;
+        }
+        clearTimeout(confirmTimer);
+        awaitingConfirm = false;
+        btnApprove.disabled = true;
+        btnApprove.classList.remove("btn-confirming");
+        btnApprove.textContent = "Aprobando…";
+        try {
+          await rpc("admin_review_payment_request", {
+            p_request_id: r.id,
+            p_action: "approve",
+            p_rejection_reason: null,
+          });
+          showAlert(`Pago de ${r.user_email} aprobado (${daysLabel} sumados).`, "ok");
+          showToast(`Aprobado ${daysLabel}`);
+          await loadRequests();
+        } catch (err) {
+          showAlert(friendlyError(err));
+          btnApprove.disabled = false;
+          resetApprove();
+        }
+      });
+
+      const runReject = async (reason, triggerBtn) => {
+        triggerBtn.disabled = true;
+        try {
+          await rpc("admin_review_payment_request", {
+            p_request_id: r.id,
+            p_action: "reject",
+            p_rejection_reason: reason,
+          });
+          showAlert(`Pago de ${r.user_email} rechazado.`, "warn");
+          showToast("Solicitud rechazada");
+          await loadRequests();
+        } catch (err) {
+          showAlert(friendlyError(err));
+          triggerBtn.disabled = false;
+        }
+      };
+
+      const btnRejectRef = el("button", "btn btn-danger btn-sm", "Rechazar (Ref. no hallada)");
+      btnRejectRef.type = "button";
+      btnRejectRef.addEventListener("click", () =>
+        runReject(
+          "No encontramos esa referencia en nuestra cuenta. Verifica los dígitos e inténtalo de nuevo.",
+          btnRejectRef
+        )
+      );
+
+      const btnRejectAmt = el("button", "btn btn-outline btn-sm", "Rechazar (Monto inválido)");
+      btnRejectAmt.type = "button";
+      btnRejectAmt.addEventListener("click", () =>
+        runReject("El monto recibido no coincide con el plan seleccionado.", btnRejectAmt)
+      );
+
+      const btnCustomToggle = el("button", "btn btn-outline btn-sm", "Otro motivo…");
+      btnCustomToggle.type = "button";
+
+      const rejectDrawer = el("div", "adm-reject-box");
+      rejectDrawer.hidden = true;
+      const rejectInput = el("input");
+      rejectInput.type = "text";
+      rejectInput.maxLength = 300;
+      rejectInput.placeholder = "Escribe el motivo visible para el usuario (ej. Pago de fecha anterior)…";
+
+      const drawerActions = el("div", "adm-reject-box-actions");
+      const btnSendReject = el("button", "btn btn-danger btn-sm", "Confirmar rechazo");
+      btnSendReject.type = "button";
+      const btnCancelReject = el("button", "btn btn-outline btn-sm", "Cancelar");
+      btnCancelReject.type = "button";
+
+      btnSendReject.addEventListener("click", () => {
+        const customReason = rejectInput.value.trim();
+        if (customReason.length < 5) {
+          showAlert("Escribe un motivo claro de al menos 5 caracteres.", "warn");
+          rejectInput.focus();
+          return;
+        }
+        runReject(customReason, btnSendReject);
+      });
+      btnCancelReject.addEventListener("click", () => {
+        rejectDrawer.hidden = true;
+      });
+      btnCustomToggle.addEventListener("click", () => {
+        rejectDrawer.hidden = !rejectDrawer.hidden;
+        if (!rejectDrawer.hidden) rejectInput.focus();
+      });
+
+      drawerActions.appendChild(btnSendReject);
+      drawerActions.appendChild(btnCancelReject);
+      rejectDrawer.appendChild(rejectInput);
+      rejectDrawer.appendChild(drawerActions);
+
+      actions.appendChild(btnApprove);
+      actions.appendChild(btnRejectRef);
+      actions.appendChild(btnRejectAmt);
+      actions.appendChild(btnCustomToggle);
+      card.appendChild(actions);
+      card.appendChild(rejectDrawer);
+    }
+
+    list.appendChild(card);
+  });
+}
+
+async function loadRequests({ silent = false } = {}) {
+  const list = $("admin-list");
+  if (!silent) {
+    showAlert("");
+    clearEl(list);
+    list.appendChild(el("div", "card adm-empty", "Cargando solicitudes…"));
+  }
+  try {
+    const [rows] = await Promise.all([
+      rpc("admin_list_payment_requests", {
+        p_status: state.statusFilter,
+        p_limit: 100,
+      }),
+      fetchGlobalStatsSafe(),
+    ]);
+    setSignedInUI(true);
+    state.requests = Array.isArray(rows) ? rows : [];
+    renderKpis();
+    applyRequestFilters();
+    updateSyncClock();
+  } catch (err) {
+    if (isAuthDeniedError(err)) {
+      setSignedInUI(false);
+    }
+    showAlert(friendlyError(err, "No pudimos cargar las solicitudes."));
+  }
+}
+
+// Exportación segura a CSV (UTF-8 BOM para Excel + mitigación de fórmulas)
+function sanitizeCsvCell(val) {
+  let str = val === null || val === undefined ? "" : String(val);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\r\n]/.test(str)) {
+    str = `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function exportFilteredCsv() {
+  if (!state.filteredRequests.length) return;
+  const headers = [
+    "Fecha",
+    "Estado",
+    "Correo",
+    "Plan",
+    "Metodo",
+    "Monto_USD",
+    "Tasa_BCV",
+    "Esperado_Bs",
+    "Reportado",
+    "Referencia",
+    "Banco_Codigo",
+    "Banco_Nombre",
+    "Telefono",
+    "Binance_ID",
+    "Dias_Otorgados",
+    "Vigente_Hasta",
+    "Motivo_Rechazo",
+  ];
+  const lines = [headers.join(",")];
+  state.filteredRequests.forEach((r) => {
+    const row = [
+      r.created_at || "",
+      r.status || "",
+      r.user_email || "",
+      r.plan_type || "",
+      r.payment_method || "",
+      r.amount_usd ?? "",
+      r.bcv_rate_applied ?? "",
+      r.expected_amount_ves ?? "",
+      r.reported_amount ?? "",
+      r.reference_raw || "",
+      r.sender_bank_code || "",
+      VE_BANKS[r.sender_bank_code] || "",
+      r.sender_phone || "",
+      r.sender_binance_id || "",
+      r.granted_days ?? "",
+      r.granted_until || "",
+      r.rejection_reason || "",
+    ];
+    lines.push(row.map(sanitizeCsvCell).join(","));
+  });
+
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `chekash-pagos-${state.statusFilter}-${stamp}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`CSV exportado (${state.filteredRequests.length} filas)`);
+}
+
+// ---------------------------------------------------------------------------
+// MÓDULO 2: Usuarios Premium (SQL 025 con degradación elegante)
+// ---------------------------------------------------------------------------
+function renderLookupResult(data) {
+  const box = $("user-lookup-result");
+  clearEl(box);
+  box.hidden = false;
+
+  if (!data || !data.found) {
+    box.appendChild(
+      el("p", "adm-count-text", `No existe ninguna cuenta registrada con el correo "${data?.email || state.lastLookupEmail}".`)
+    );
+    return;
+  }
+
+  const ent = data.entitlement;
+  const isPremium = Boolean(data.is_premium);
+
+  // Encabezado del usuario
+  const header = el("div", "adm-user-header");
+  const titleWrap = el("div", "adm-req-identity");
+  titleWrap.appendChild(el("strong", "adm-req-email", data.email));
+  titleWrap.appendChild(
+    el("span", "adm-count-text mono", `ID: ${data.user_id}`)
+  );
+
+  const badges = el("div", "adm-req-badges");
+  badges.appendChild(
+    el(
+      "span",
+      data.email_confirmed ? "badge badge-lime" : "badge badge-amber",
+      data.email_confirmed ? "Correo confirmado" : "Sin confirmar"
+    )
+  );
+  badges.appendChild(
+    el(
+      "span",
+      isPremium ? "badge badge-lime" : "badge badge-alert",
+      isPremium ? `Premium activo (${ent?.days_left ?? 0}d)` : "Sin Premium activo"
+    )
+  );
+  header.appendChild(titleWrap);
+  header.appendChild(badges);
+  box.appendChild(header);
+
+  // Datos de cuenta y plan
+  const kvBox = el("div", "adm-kv-grid");
+  kvBox.appendChild(kvRow("Cuenta creada", fmtDate(data.created_at)));
+  kvBox.appendChild(kvRow("Último inicio de sesión", fmtDate(data.last_sign_in_at)));
+  if (ent) {
+    kvBox.appendChild(kvRow("Plan registrado", ent.plan_type === "yearly" ? "Anual (365d)" : "Mensual (30d)"));
+    kvBox.appendChild(kvRow("Vigente hasta", fmtDate(ent.premium_until)));
+    kvBox.appendChild(kvRow("Origen", ent.source === "manual_admin" ? "Activación manual admin" : "Pago Web"));
+    kvBox.appendChild(kvRow("Última actualización", fmtDate(ent.updated_at)));
+  } else {
+    kvBox.appendChild(kvRow("Suscripción Web", "Sin registros previos", "adm-kv-span"));
+  }
+  box.appendChild(kvBox);
+
+  // Controles de otorgar / extender / revocar días
+  const grantBar = el("div", "adm-grant-bar");
+
+  const grantDays = async (days, planType, triggerBtn) => {
+    triggerBtn.disabled = true;
+    showAlert("");
+    try {
+      const res = await rpc("admin_grant_manual_premium", {
+        p_email: data.email,
+        p_days: days,
+        p_plan_type: planType,
+      });
+      showAlert(`Se sumaron +${days} días a ${res.email}. Vigente hasta ${fmtDate(res.premium_until)}.`, "ok");
+      showToast(`+${days} días aplicados`);
+      await Promise.all([lookupUser(data.email), loadEntitlements(), fetchGlobalStatsSafe()]);
+      renderKpis();
+    } catch (err) {
+      showAlert(friendlyError(err));
+      triggerBtn.disabled = false;
+    }
+  };
+
+  const btn30 = el("button", "btn btn-lime btn-sm", "+30 días (Mensual)");
+  btn30.type = "button";
+  btn30.addEventListener("click", () => grantDays(30, "monthly", btn30));
+
+  const btn365 = el("button", "btn btn-lime btn-sm", "+365 días (Anual)");
+  btn365.type = "button";
+  btn365.addEventListener("click", () => grantDays(365, "yearly", btn365));
+
+  const customWrap = el("div", "adm-grant-custom");
+  const customInput = el("input");
+  customInput.type = "number";
+  customInput.min = "1";
+  customInput.max = "730";
+  customInput.value = "7";
+  customInput.className = "mono";
+  customInput.setAttribute("aria-label", "Días personalizados");
+
+  const customPlan = el("select");
+  customPlan.setAttribute("aria-label", "Tipo de plan");
+  const optM = el("option", "", "Mensual");
+  optM.value = "monthly";
+  const optY = el("option", "", "Anual");
+  optY.value = "yearly";
+  customPlan.appendChild(optM);
+  customPlan.appendChild(optY);
+
+  const btnCustom = el("button", "btn btn-outline btn-sm", "Sumar días");
+  btnCustom.type = "button";
+  btnCustom.addEventListener("click", () => {
+    const days = parseInt(customInput.value, 10);
+    if (!Number.isFinite(days) || days < 1 || days > 730) {
+      showAlert("Ingresa entre 1 y 730 días.", "warn");
+      return;
+    }
+    grantDays(days, customPlan.value, btnCustom);
+  });
+
+  customWrap.appendChild(customInput);
+  customWrap.appendChild(customPlan);
+  customWrap.appendChild(btnCustom);
+
+  grantBar.appendChild(btn30);
+  grantBar.appendChild(btn365);
+  grantBar.appendChild(customWrap);
+
+  if (isPremium) {
+    const btnRevoke = el("button", "btn btn-danger btn-sm", "Revocar Premium");
+    btnRevoke.type = "button";
+    let confirmRevoke = false;
+    let revokeTimer = null;
+    btnRevoke.addEventListener("click", async () => {
+      if (!confirmRevoke) {
+        confirmRevoke = true;
+        btnRevoke.classList.add("btn-confirming");
+        btnRevoke.textContent = "¿Confirmar revocación?";
+        revokeTimer = setTimeout(() => {
+          confirmRevoke = false;
+          btnRevoke.classList.remove("btn-confirming");
+          btnRevoke.textContent = "Revocar Premium";
+        }, 4500);
+        return;
+      }
+      clearTimeout(revokeTimer);
+      btnRevoke.disabled = true;
+      btnRevoke.classList.remove("btn-confirming");
+      try {
+        await rpc("admin_revoke_manual_premium", { p_email: data.email });
+        showAlert(`Premium web revocado para ${data.email}.`, "warn");
+        showToast("Premium revocado");
+        await Promise.all([lookupUser(data.email), loadEntitlements(), fetchGlobalStatsSafe()]);
+        renderKpis();
+      } catch (err) {
+        showAlert(friendlyError(err));
+        btnRevoke.disabled = false;
+      }
+    });
+    grantBar.appendChild(btnRevoke);
+  }
+
+  box.appendChild(grantBar);
+
+  // Últimas solicitudes del usuario
+  if (Array.isArray(data.recent_requests) && data.recent_requests.length > 0) {
+    box.appendChild(el("div", "adm-fieldset-title", `Últimas solicitudes (${data.recent_requests.length})`));
+    const reqList = el("div", "adm-ent-list");
+    data.recent_requests.forEach((r) => {
+      const row = el("div", "adm-ent-row");
+      const left = el("div", "adm-ent-main");
+      left.appendChild(
+        el(
+          "span",
+          "adm-ent-email mono",
+          `Ref. ${r.reference_raw} · ${r.payment_method === "binance" ? "Binance" : "Pago Móvil"}`
+        )
+      );
+      left.appendChild(
+        el(
+          "span",
+          "adm-ent-sub",
+          `${fmtDate(r.created_at)} · $${fmtMoney(r.amount_usd)} · Reportado: ${fmtMoney(r.reported_amount)}`
+        )
+      );
+      const right = el("div", "adm-ent-right");
+      const bCls =
+        r.status === "approved"
+          ? "badge badge-lime"
+          : r.status === "rejected"
+            ? "badge badge-alert"
+            : "badge badge-amber";
+      right.appendChild(el("span", bCls, fmtStatusLabel(r.status)));
+      row.appendChild(left);
+      row.appendChild(right);
+      reqList.appendChild(row);
+    });
+    box.appendChild(reqList);
+  }
+}
+
+async function lookupUser(email) {
+  const clean = String(email || "").trim();
+  if (!clean) return;
+  state.lastLookupEmail = clean;
+  const btn = $("lookup-btn");
+  btn.disabled = true;
+  showAlert("");
+  try {
+    const data = await rpc("admin_lookup_user", { p_email: clean });
+    $("users-sql-banner").hidden = true;
+    renderLookupResult(data);
+  } catch (err) {
+    if (isMissingRpcError(err)) {
+      $("users-sql-banner").hidden = false;
+      $("user-lookup-result").hidden = true;
+    } else {
+      showAlert(friendlyError(err, "No pudimos buscar ese usuario."));
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderEntitlements() {
+  const box = $("entitlements-list");
+  clearEl(box);
+
+  const filtered = state.entitlements.filter((item) => {
+    if (state.entFilter === "active") return Boolean(item.is_active);
+    if (state.entFilter === "expired") return !item.is_active;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    box.appendChild(el("div", "adm-empty", "No hay usuarios en este filtro."));
+    return;
+  }
+
+  filtered.forEach((item) => {
+    const expiringSoon = item.is_active && Number(item.days_left) <= 7;
+    const row = el("div", `adm-ent-row${expiringSoon ? " is-expiring" : ""}`);
+
+    const main = el("div", "adm-ent-main");
+    main.appendChild(el("span", "adm-ent-email", item.user_email || "—"));
+    const planText = item.plan_type === "yearly" ? "Anual" : "Mensual";
+    const srcText = item.source === "manual_admin" ? "Manual" : "Web";
+    main.appendChild(
+      el("span", "adm-ent-sub", `${planText} (${srcText}) · Hasta ${fmtDate(item.premium_until)}`)
+    );
+
+    const right = el("div", "adm-ent-right");
+    const badgeClass = !item.is_active
+      ? "badge badge-alert"
+      : expiringSoon
+        ? "badge badge-amber"
+        : "badge badge-lime";
+    const badgeText = !item.is_active
+      ? "Vencido"
+      : `${item.days_left} ${Number(item.days_left) === 1 ? "día" : "días"}`;
+    right.appendChild(el("span", badgeClass, badgeText));
+
+    const btnManage = el("button", "adm-tool-btn", "Gestionar");
+    btnManage.type = "button";
+    btnManage.addEventListener("click", () => {
+      $("lookup-email").value = item.user_email;
+      lookupUser(item.user_email);
+      $("user-lookup-form").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    right.appendChild(btnManage);
+
+    row.appendChild(main);
+    row.appendChild(right);
+    box.appendChild(row);
+  });
+}
+
+async function loadEntitlements() {
+  const box = $("entitlements-list");
+  clearEl(box);
+  box.appendChild(el("div", "adm-empty", "Cargando suscripciones…"));
+  try {
+    const rows = await rpc("admin_list_active_entitlements", { p_limit: 100 });
+    $("users-sql-banner").hidden = true;
+    state.entitlements = Array.isArray(rows) ? rows : [];
+    state.entitlementsLoaded = true;
+    renderEntitlements();
+  } catch (err) {
+    if (isMissingRpcError(err)) {
+      $("users-sql-banner").hidden = false;
+      clearEl(box);
+      box.appendChild(el("div", "adm-empty", "Requiere ejecutar SQL 025 en Supabase."));
+    } else {
+      showAlert(friendlyError(err, "No pudimos cargar las suscripciones."));
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// MÓDULO 3: Configuración en vivo (SQL 025 con degradación elegante)
+// ---------------------------------------------------------------------------
+function populateConfigForm(payload) {
+  const cfg = payload?.config;
+  const bcv = payload?.bcv_cache;
+  if (!cfg) return;
+
+  $("cfg-checkout-enabled").checked = Boolean(cfg.checkout_enabled);
+  $("cfg-pm-enabled").checked = Boolean(cfg.pago_movil_enabled);
+  $("cfg-binance-enabled").checked = Boolean(cfg.binance_enabled);
+
+  $("cfg-monthly-usd").value = cfg.monthly_price_usd ?? "";
+  $("cfg-yearly-usd").value = cfg.yearly_price_usd ?? "";
+  $("cfg-manual-bcv").value = cfg.manual_bcv_rate ?? "";
+
+  const bankSelect = $("cfg-pm-bank-code");
+  if (cfg.pago_movil_bank_code && !Array.from(bankSelect.options).some((o) => o.value === cfg.pago_movil_bank_code)) {
+    const extraOpt = el("option", "", `${cfg.pago_movil_bank_code} · ${cfg.pago_movil_bank_name || "Banco"}`);
+    extraOpt.value = cfg.pago_movil_bank_code;
+    bankSelect.appendChild(extraOpt);
+  }
+  bankSelect.value = cfg.pago_movil_bank_code || "0102";
+  $("cfg-pm-bank-name").value = cfg.pago_movil_bank_name || "";
+  $("cfg-pm-phone").value = cfg.pago_movil_phone || "";
+  $("cfg-pm-id-doc").value = cfg.pago_movil_id_doc || "";
+  $("cfg-pm-holder").value = cfg.pago_movil_holder || "";
+
+  $("cfg-binance-id").value = cfg.binance_pay_id || "";
+  $("cfg-binance-email").value = cfg.binance_email || "";
+  $("cfg-binance-holder").value = cfg.binance_holder || "";
+  $("cfg-binance-note").value = cfg.binance_network_note || "";
+
+  $("cfg-updated-at").textContent = cfg.updated_at ? `Actualizado: ${fmtDate(cfg.updated_at)}` : "";
+
+  const banner = $("cfg-bcv-status");
+  clearEl(banner);
+  banner.hidden = false;
+  const isManual = cfg.manual_bcv_rate !== null && cfg.manual_bcv_rate !== undefined && Number(cfg.manual_bcv_rate) > 0;
+  banner.className = `adm-bcv-banner${isManual ? " is-manual" : ""}`;
+
+  const left = el("span");
+  if (isManual) {
+    left.textContent = `Tasa BCV manual activa: Bs. ${fmtMoney(cfg.manual_bcv_rate, 4)} / USD (anula la tasa automática).`;
+  } else if (bcv?.rate_ves) {
+    left.textContent = `Tasa BCV automática en caché: Bs. ${fmtMoney(bcv.rate_ves, 4)} / USD (${bcv.source || "bcv"}${bcv.rate_date ? ` · ${bcv.rate_date}` : ""}).`;
+  } else {
+    left.textContent = "Tasa BCV en modo automático (sin caché registrada aún).";
+  }
+
+  const right = el("span", "adm-count-text mono", bcv?.fetched_at ? `Caché: ${fmtDate(bcv.fetched_at)}` : "");
+  banner.appendChild(left);
+  banner.appendChild(right);
+}
+
+async function loadConfig() {
+  const saveBtn = $("cfg-save-btn");
+  saveBtn.disabled = true;
+  try {
+    const data = await rpc("admin_get_payment_config", {});
+    $("config-sql-banner").hidden = true;
+    $("config-card").hidden = false;
+    populateConfigForm(data);
+    state.configLoaded = true;
+    saveBtn.disabled = false;
+  } catch (err) {
+    if (isMissingRpcError(err)) {
+      $("config-sql-banner").hidden = false;
+      $("config-card").hidden = true;
+    } else {
+      showAlert(friendlyError(err, "No pudimos cargar la configuración de cobro."));
+      saveBtn.disabled = false;
+    }
+  }
+}
+
+async function saveConfig(e) {
+  e.preventDefault();
+  showAlert("");
+  const saveBtn = $("cfg-save-btn");
+  const manualRaw = $("cfg-manual-bcv").value.trim();
+  const manualRate = manualRaw === "" ? null : Number(manualRaw);
+  if (manualRate !== null && (!Number.isFinite(manualRate) || manualRate <= 0)) {
+    showAlert("La tasa BCV manual debe ser un número mayor a 0 o quedar vacía.", "warn");
+    return;
+  }
+
+  saveBtn.disabled = true;
+  saveBtn.textContent = "Guardando…";
+  try {
+    await rpc("admin_update_payment_config", {
+      p_checkout_enabled: $("cfg-checkout-enabled").checked,
+      p_monthly_price_usd: Number($("cfg-monthly-usd").value),
+      p_yearly_price_usd: Number($("cfg-yearly-usd").value),
+      p_pago_movil_enabled: $("cfg-pm-enabled").checked,
+      p_pago_movil_bank_code: $("cfg-pm-bank-code").value.trim(),
+      p_pago_movil_bank_name: $("cfg-pm-bank-name").value.trim(),
+      p_pago_movil_phone: $("cfg-pm-phone").value.trim(),
+      p_pago_movil_id_doc: $("cfg-pm-id-doc").value.trim(),
+      p_pago_movil_holder: $("cfg-pm-holder").value.trim(),
+      p_binance_enabled: $("cfg-binance-enabled").checked,
+      p_binance_pay_id: $("cfg-binance-id").value.trim(),
+      p_binance_email: $("cfg-binance-email").value.trim() || null,
+      p_binance_holder: $("cfg-binance-holder").value.trim(),
+      p_binance_network_note: $("cfg-binance-note").value.trim(),
+      p_manual_bcv_rate: manualRate,
+    });
+    showAlert("Configuración guardada. Ya está activa en chekash.com/premium/.", "ok");
+    showToast("Configuración guardada");
+    await loadConfig();
+  } catch (err) {
+    showAlert(friendlyError(err, "No pudimos guardar la configuración."));
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = "Guardar configuración";
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Listeners
+// ---------------------------------------------------------------------------
+document.querySelectorAll("[data-section]").forEach((btn) => {
+  btn.addEventListener("click", () => setActiveSection(btn.dataset.section));
+});
+
 document.querySelectorAll("[data-filter]").forEach((btn) => {
   btn.addEventListener("click", () => {
-    currentFilter = btn.dataset.filter;
+    state.statusFilter = btn.dataset.filter;
     document.querySelectorAll("[data-filter]").forEach((b) => {
       b.className = b === btn ? "btn btn-lime btn-sm" : "btn btn-outline btn-sm";
     });
@@ -191,24 +1200,113 @@ document.querySelectorAll("[data-filter]").forEach((btn) => {
   });
 });
 
+document.querySelectorAll("[data-method]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.methodFilter = btn.dataset.method;
+    document.querySelectorAll("[data-method]").forEach((b) => {
+      b.classList.toggle("is-active", b === btn);
+    });
+    applyRequestFilters();
+  });
+});
+
+$("adm-search").addEventListener("input", (e) => {
+  state.searchQuery = e.target.value;
+  $("adm-search-clear").hidden = !state.searchQuery;
+  applyRequestFilters();
+});
+
+$("adm-search-clear").addEventListener("click", () => {
+  $("adm-search").value = "";
+  state.searchQuery = "";
+  $("adm-search-clear").hidden = true;
+  applyRequestFilters();
+  $("adm-search").focus();
+});
+
+$("adm-export-csv").addEventListener("click", exportFilteredCsv);
+
+$("user-lookup-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  lookupUser($("lookup-email").value);
+});
+
+document.querySelectorAll("[data-ent-filter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.entFilter = btn.dataset.entFilter;
+    document.querySelectorAll("[data-ent-filter]").forEach((b) => {
+      b.classList.toggle("is-active", b === btn);
+    });
+    renderEntitlements();
+  });
+});
+
+$("entitlements-refresh").addEventListener("click", () => loadEntitlements());
+
+$("cfg-pm-bank-code").addEventListener("change", (e) => {
+  const bankName = VE_BANKS[e.target.value];
+  if (bankName) $("cfg-pm-bank-name").value = bankName;
+});
+
+$("cfg-clear-bcv").addEventListener("click", () => {
+  $("cfg-manual-bcv").value = "";
+  showToast("Modo BCV automático (guarda para aplicar)");
+});
+
+$("cfg-reload-btn").addEventListener("click", () => {
+  showAlert("");
+  loadConfig();
+});
+
+$("config-form").addEventListener("submit", saveConfig);
+
 $("admin-login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   showAlert("");
+  const btn = $("adm-login-btn");
+  btn.disabled = true;
+  btn.textContent = "Verificando…";
   try {
     await signIn($("adm-email").value.trim(), $("adm-pass").value);
+    state.configLoaded = false;
+    state.entitlementsLoaded = false;
     await loadRequests();
   } catch (err) {
-    showAlert(err.message);
+    showAlert(friendlyError(err));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Entrar al panel";
   }
 });
 
-$("admin-refresh").addEventListener("click", () => loadRequests());
+$("admin-autorefresh").addEventListener("click", () => {
+  setAutoRefresh(!state.autoRefresh);
+  showToast(state.autoRefresh ? "Auto-actualización cada 30s activada" : "Auto-actualización pausada");
+});
+
+$("admin-refresh").addEventListener("click", () => {
+  if (state.section === "requests") loadRequests();
+  else if (state.section === "users") {
+    loadEntitlements();
+    if (state.lastLookupEmail) lookupUser(state.lastLookupEmail);
+  } else if (state.section === "config") {
+    loadConfig();
+  }
+});
+
 $("admin-logout").addEventListener("click", async () => {
   await signOut();
+  state.requests = [];
+  state.filteredRequests = [];
+  state.globalStats = null;
+  state.entitlements = [];
+  state.configLoaded = false;
+  state.entitlementsLoaded = false;
   setSignedInUI(false);
   showAlert("");
 });
 
+// Arranque
 if (getStoredSession()) {
   loadRequests();
 } else {

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chekash Premium — Activar plan en la web</title>
 <meta name="description" content="Activa o renueva Chekash Premium con Pago Móvil (Bs. a tasa BCV) o Binance Pay (USDT).">
-<meta name="theme-color" content="#082716">
-<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#06140D">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32x32.png">
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap">
 <link rel="canonical" href="https://chekash.com/premium/">
-<link rel="stylesheet" href="../assets/css/premium.css?v=20261220-v15">
+<link rel="stylesheet" href="../assets/css/premium.css?v=20261220-v16">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Chekash">
 <meta property="og:locale" content="es_VE">
@@ -49,6 +49,12 @@
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 7.2V12l3.4 2"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.4"/><path d="M10.8 18h2.4"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="M4.2 6.8L12 12.6l7.8-5.8"/></symbol>
+  <symbol id="i-noads" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M5.8 5.8l12.4 12.4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="16.5" cy="9.5" r="2.3"/><path d="M16.5 14.5c1.9 0 3.4 1.1 4 3.5"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2.2-1.6-1.9 1.6-1.9-1.6-1.9 1.6-1.9-1.6L6 20.5z"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M14 3.5H7.5A2 2 0 0 0 5.5 5.5v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V9z"/><path d="M14 3.5V9h4.5M9.5 14.5h5M12 12v5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.2 3.5H6a2.5 2.5 0 0 0-2.5 2.5v6.2a2.5 2.5 0 0 0 .73 1.77l6.8 6.8a2.2 2.2 0 0 0 3.1 0l5.64-5.64a2.2 2.2 0 0 0 0-3.1l-6.8-6.8a2.5 2.5 0 0 0-1.77-.73z"/><circle cx="8.2" cy="8.2" r="1.2"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.5 18.5h9.2a4.3 4.3 0 0 0 .6-8.55A5.6 5.6 0 0 0 6.5 8.8a4.2 4.2 0 0 0 1 9.7z"/></symbol>
 </svg>
 
 <header class="pm-header">
@@ -65,11 +71,12 @@
   </div>
 </header>
 
-<main class="pm-main pm-canopy">
+<main class="pm-main pm-canopy" id="wizard-top">
   <div class="wrap">
-    <div class="pm-hero">
+    <!-- Cabecera compacta + insignias de confianza + Stepper funcional -->
+    <div class="pm-hero pm-hero-wizard">
       <h1>Activa Chekash Premium</h1>
-      <p>Paga con Pago Móvil a tasa oficial BCV o con Binance Pay (USDT). Una vez verificado, solo inicia sesión en la app Android con tu mismo correo.</p>
+      <p>Pago único en Bolívares a tasa oficial BCV o en USDT por Binance Pay. Sin cobros automáticos.</p>
 
       <ul class="trust-strip" aria-label="Garantías del pago">
         <li>
@@ -86,55 +93,172 @@
         </li>
       </ul>
 
-      <ol class="step-track" aria-label="Pasos para activar Premium">
-        <li><span class="step-num mono">1</span><span>Elige tu plan</span></li>
-        <li><span class="step-num mono">2</span><span>Inicia sesión o regístrate</span></li>
-        <li><span class="step-num mono">3</span><span>Reporta tu pago</span></li>
+      <ol class="step-track" id="wizard-stepper" aria-label="Pasos para activar Premium">
+        <li class="step-item" data-step-indicator="1" data-state="active" aria-current="step">
+          <button type="button" class="step-trigger" data-step-goto="1">
+            <span class="step-num mono" data-step-badge="1">1</span>
+            <span class="step-label">Elige tu plan</span>
+          </button>
+        </li>
+        <li class="step-item" data-step-indicator="2" data-state="pending">
+          <span class="step-trigger is-static">
+            <span class="step-num mono" data-step-badge="2">2</span>
+            <span class="step-label">Tu cuenta</span>
+          </span>
+        </li>
+        <li class="step-item" data-step-indicator="3" data-state="pending">
+          <span class="step-trigger is-static">
+            <span class="step-num mono" data-step-badge="3">3</span>
+            <span class="step-label">Reporta tu pago</span>
+          </span>
+        </li>
       </ol>
     </div>
 
     <div id="global-alert" class="alert" hidden></div>
 
-    <div class="pm-grid">
-      <!-- 1. Selector de plan + tasa BCV (prioridad móvil: arriba) -->
-      <aside class="card pm-plan-card" aria-label="Resumen de plan">
-        <h2 class="card-title">1. Elige tu plan</h2>
-        <p class="card-sub">Los pagos son prepagados. Si renuevas antes de vencer, tus días se suman.</p>
+    <!-- ==================================================================
+         PASO 1 — ELIGE TU PLAN (Propuesta de valor + 2 planes + 6 beneficios)
+         ================================================================== -->
+    <section id="wizard-step-1" class="wizard-pane" aria-label="Paso 1: Elige tu plan">
+      <!-- Barra discreta si el usuario ya tiene sesión activa -->
+      <div id="step1-session-bar" class="session-banner" hidden>
+        <div class="session-banner-text">
+          <span class="badge badge-lime">Sesión activa</span>
+          <span id="step1-session-msg"></span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-step1-status" hidden>Ver mi estado →</button>
+      </div>
 
-        <div class="plan-list" role="group" aria-label="Planes disponibles">
-          <button type="button" class="plan-option" data-plan-select="yearly" aria-pressed="true">
-            <div class="plan-option-top">
-              <span class="plan-option-name">Anual · 365 días</span>
-              <span class="badge badge-lime">Ahorra 44 %</span>
+      <div class="plans-showcase" role="group" aria-label="Planes disponibles">
+        <!-- Plan Anual (destacado, primero en móvil y a la izquierda en escritorio) -->
+        <article class="plan-card plan-card-featured" data-plan-card="yearly">
+          <div class="plan-card-head">
+            <div>
+              <h2 class="plan-card-title">Anual · 365 días</h2>
+              <p class="plan-card-kicker">Mejor valor todo el año</p>
             </div>
+            <span class="badge badge-lime">Ahorra 44 %</span>
+          </div>
+
+          <div class="plan-card-pricing">
             <div class="plan-price-usd mono" id="price-usd-yearly">USD 19,99 <small>/ año</small></div>
+            <div class="plan-price-eq mono" id="price-eq-yearly">≈ USD 1,66 / mes</div>
             <div class="plan-price-ves mono" id="price-ves-yearly">Calculando tasa BCV…</div>
-          </button>
+          </div>
 
-          <button type="button" class="plan-option" data-plan-select="monthly" aria-pressed="false">
-            <div class="plan-option-top">
-              <span class="plan-option-name">Mensual · 30 días</span>
-              <span class="badge badge-muted">Flexible</span>
+          <p class="plan-card-note">Un solo pago por 365 días completos. Si renuevas antes de vencer, tus días se suman.</p>
+
+          <button type="button" class="btn btn-lime btn-block plan-cta" data-plan-select="yearly" aria-pressed="true">
+            Continuar con plan Anual →
+          </button>
+        </article>
+
+        <!-- Plan Mensual -->
+        <article class="plan-card" data-plan-card="monthly">
+          <div class="plan-card-head">
+            <div>
+              <h2 class="plan-card-title">Mensual · 30 días</h2>
+              <p class="plan-card-kicker">Sin compromisos a largo plazo</p>
             </div>
+            <span class="badge badge-muted">Flexible</span>
+          </div>
+
+          <div class="plan-card-pricing">
             <div class="plan-price-usd mono" id="price-usd-monthly">USD 2,99 <small>/ mes</small></div>
+            <div class="plan-price-eq">Pago prepagado por 30 días</div>
             <div class="plan-price-ves mono" id="price-ves-monthly">Calculando tasa BCV…</div>
+          </div>
+
+          <p class="plan-card-note">Ideal para probar todas las funciones Premium un mes sin renovaciones automáticas.</p>
+
+          <button type="button" class="btn btn-outline btn-block plan-cta" data-plan-select="monthly" aria-pressed="false">
+            Elegir plan Mensual →
           </button>
+        </article>
+      </div>
+
+      <!-- Barra discreta de tasa BCV oficial -->
+      <div class="bcv-pill mono" id="bcv-box" role="status" aria-live="polite">
+        Cargando tasa BCV oficial vigente…
+      </div>
+
+      <!-- Beneficios protagonistas en grid 3x2 (escritorio) / 1 col (móvil) -->
+      <section class="perks-section" aria-label="Beneficios incluidos en Chekash Premium">
+        <div class="perks-section-head">
+          <h2 class="perks-heading">Qué incluye tu plan</h2>
+          <p class="perks-sub">Desbloquea toda la potencia de Chekash en tu teléfono Android desde el primer día.</p>
         </div>
 
-        <div class="bcv-box mono" id="bcv-box">
-          Cargando tasa BCV oficial vigente…
-        </div>
-      </aside>
+        <ul class="perks-grid">
+          <li class="perk-tile">
+            <span class="perk-ico" aria-hidden="true"><svg class="i"><use href="#i-noads"/></svg></span>
+            <div>
+              <h3>Sin anuncios</h3>
+              <p>Escanea precios y arma tu carrito en el supermercado sin banners ni interrupciones.</p>
+            </div>
+          </li>
+          <li class="perk-tile">
+            <span class="perk-ico" aria-hidden="true"><svg class="i"><use href="#i-users"/></svg></span>
+            <div>
+              <h3>Compras en equipo</h3>
+              <p>Sincroniza la misma compra en vivo hasta con 3 teléfonos simultáneos.</p>
+            </div>
+          </li>
+          <li class="perk-tile">
+            <span class="perk-ico" aria-hidden="true"><svg class="i"><use href="#i-receipt"/></svg></span>
+            <div>
+              <h3>Hasta 3 facturas al día con IA</h3>
+              <p>Digitaliza recibos completos con inteligencia artificial para auditar tus gastos.</p>
+            </div>
+          </li>
+          <li class="perk-tile">
+            <span class="perk-ico" aria-hidden="true"><svg class="i"><use href="#i-export"/></svg></span>
+            <div>
+              <h3>Historial completo (PDF y Excel)</h3>
+              <p>Consulta todas tus compras anteriores y exporta reportes listos en PDF o CSV.</p>
+            </div>
+          </li>
+          <li class="perk-tile">
+            <span class="perk-ico" aria-hidden="true"><svg class="i"><use href="#i-tag"/></svg></span>
+            <div>
+              <h3>Memoria de precios completa</h3>
+              <p>Guarda el historial por producto para detectar de inmediato si algo subió de precio.</p>
+            </div>
+          </li>
+          <li class="perk-tile">
+            <span class="perk-ico" aria-hidden="true"><svg class="i"><use href="#i-cloud"/></svg></span>
+            <div>
+              <h3>Respaldo en la nube y uso sin señal</h3>
+              <p>Tus listas y presupuestos seguros en tu cuenta, listos incluso sin cobertura en el pasillo.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </section>
 
-      <!-- 2 y 3. Auth / Confirmación / Estado y Checkout -->
-      <section class="card pm-flow-card" aria-live="polite">
-        <div id="view-loading">
+    <!-- ==================================================================
+         PASO 2 — TU CUENTA DE CHEKASH (Columna única centrada max-width 500px)
+         ================================================================== -->
+    <section id="wizard-step-2" class="wizard-pane wizard-narrow-auth" aria-live="polite" hidden>
+      <!-- Resumen compacto del plan elegido -->
+      <div class="plan-summary-bar">
+        <div class="plan-summary-info">
+          <span class="plan-summary-label">Plan elegido</span>
+          <strong class="plan-summary-title" id="summary-plan-name-2">Anual · 365 días</strong>
+          <span class="plan-summary-price mono" id="summary-plan-price-2">USD 19,99</span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" data-change-plan>← Cambiar plan</button>
+      </div>
+
+      <div class="card">
+        <div id="view-loading" hidden>
           <p class="card-sub loading-row"><span class="spinner" aria-hidden="true"></span> Cargando tu cuenta…</p>
         </div>
 
         <!-- Vista A: Acceso / Recuperación -->
-        <div id="view-auth" hidden>
-          <h2 class="card-title">2. Tu cuenta de Chekash</h2>
+        <div id="view-auth">
+          <h2 class="card-title">Tu cuenta de Chekash</h2>
           <p class="card-sub">Usa el mismo correo con el que iniciarás sesión en la app Android.</p>
 
           <div class="tabs" role="tablist" aria-label="Acceso a cuenta" id="auth-tabs">
@@ -223,7 +347,7 @@
           <p class="card-sub">Enviamos un enlace de confirmación a <strong id="confirm-email-target"></strong>. Revisa tu bandeja principal y también <strong>Spam / Promociones</strong>.</p>
           <div id="confirm-alert" class="alert" hidden></div>
 
-          <p class="field-hint confirm-hint">Al hacer clic en el enlace del correo volverás aquí automáticamente y verás los datos de Pago Móvil y Binance. Si lo abriste desde otro dispositivo, pulsa el botón de abajo para iniciar sesión.</p>
+          <p class="field-hint confirm-hint">Al hacer clic en el enlace del correo volverás aquí automáticamente en el Paso 3 con tu plan guardado. Si lo abriste desde otro dispositivo, pulsa el botón de abajo para iniciar sesión.</p>
 
           <div class="confirm-primary-actions">
             <button type="button" class="btn btn-lime btn-block" id="btn-confirm-back-login">Ya confirmé el enlace, iniciar sesión</button>
@@ -241,8 +365,26 @@
             </form>
           </details>
         </div>
+      </div>
+    </section>
 
-        <!-- Vista C: Dashboard de Estado de Cuenta + Checkout Pago Móvil / Binance -->
+    <!-- ==================================================================
+         PASO 3 — REPORTA TU PAGO / ESTADO DE CUENTA (Columna centrada limpia)
+         ================================================================== -->
+    <section id="wizard-step-3" class="wizard-pane wizard-narrow-checkout" aria-live="polite" hidden>
+      <!-- Resumen compacto del plan + correo autenticado -->
+      <div class="plan-summary-bar">
+        <div class="plan-summary-info">
+          <div class="plan-summary-top">
+            <strong class="plan-summary-title" id="summary-plan-name-3">Anual · 365 días</strong>
+            <span class="plan-summary-price mono" id="summary-plan-price-3">USD 19,99</span>
+          </div>
+          <span class="plan-summary-email" id="summary-user-email-3"></span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" data-change-plan>Cambiar plan</button>
+      </div>
+
+      <div class="card">
         <div id="view-dashboard" hidden>
           <div id="dash-alert" class="alert" hidden></div>
 
@@ -250,7 +392,7 @@
 
           <div id="checkout-section" hidden>
             <div class="divider" id="checkout-divider" hidden></div>
-            <h2 class="card-title" id="checkout-heading">3. Reporta tu pago</h2>
+            <h2 class="card-title" id="checkout-heading">Reporta tu pago</h2>
             <p class="card-sub" id="checkout-subheading">Realiza la transferencia con los datos de abajo y luego envía la referencia para activarte.</p>
 
             <div class="tabs" role="tablist" aria-label="Método de pago">
@@ -337,30 +479,21 @@
             </div>
           </div>
         </div>
-        <div class="support-box" role="note" aria-label="Atención al cliente">
-          <svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>
-          <div>
-            <strong>¿Necesitas ayuda con tu pago o activación?</strong>
-            <p>Si tu validación tarda más de lo normal, fue rechazada o tienes dudas, escríbenos a <a href="mailto:appchekash@gmail.com?subject=Soporte%20Chekash%20Premium">appchekash@gmail.com</a> indicando tu correo y número de referencia.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Beneficios incluidos (en móvil aparece al final para reducir scroll al pago) -->
-      <aside class="card pm-perks-card" aria-label="Beneficios incluidos en Chekash Premium">
-        <h2 class="card-title perks-title">Qué incluye tu plan</h2>
-        <ul class="perk-list">
-          <li>Sin anuncios en toda la app</li>
-          <li>Compras en equipo (hasta 3 teléfonos en vivo)</li>
-          <li>Hasta 3 facturas al día con IA</li>
-          <li>Historial completo, PDF y Excel (CSV)</li>
-          <li>Memoria de precios completa</li>
-          <li>Respaldo en la nube y uso sin señal</li>
-        </ul>
-      </aside>
-    </div>
+      </div>
+    </section>
   </div>
 </main>
+
+<!-- Franja compacta de atención al cliente encima del footer -->
+<aside class="support-strip" role="note" aria-label="Atención al cliente">
+  <div class="wrap support-strip-in">
+    <div class="support-strip-main">
+      <svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>
+      <p><strong>¿Necesitas ayuda con tu pago o activación?</strong> Si tu validación tarda más de lo normal, fue rechazada o tienes dudas, escríbenos indicando tu correo y número de referencia.</p>
+    </div>
+    <a class="btn btn-outline btn-sm support-strip-cta" href="mailto:appchekash@gmail.com?subject=Soporte%20Chekash%20Premium">appchekash@gmail.com</a>
+  </div>
+</aside>
 
 <footer class="pm-footer">
   <div class="wrap pm-footer-in">
@@ -373,6 +506,6 @@
   </div>
 </footer>
 
-<script type="module" src="../assets/js/checkout-app.js?v=20261220-v15"></script>
+<script type="module" src="../assets/js/checkout-app.js?v=20261220-v16"></script>
 </body>
 </html>

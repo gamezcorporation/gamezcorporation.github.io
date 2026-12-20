@@ -16,9 +16,34 @@ import {
 } from "./supabase-client.js";
 
 const $ = (id) => document.getElementById(id);
+const PLAN_STORAGE_KEY = "chekash_selected_plan";
+
+function readStoredPlan() {
+  try {
+    const saved = localStorage.getItem(PLAN_STORAGE_KEY);
+    return saved ? normalizePlan(saved) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSelectedPlan(plan) {
+  try {
+    localStorage.setItem(PLAN_STORAGE_KEY, normalizePlan(plan));
+  } catch {
+    // localStorage no disponible
+  }
+}
+
+function getInitialPlan() {
+  const qsPlan = new URLSearchParams(window.location.search).get("plan");
+  if (qsPlan) return normalizePlan(qsPlan);
+  return readStoredPlan() || "yearly";
+}
 
 const state = {
-  selectedPlan: normalizePlan(new URLSearchParams(window.location.search).get("plan")),
+  step: 1,
+  selectedPlan: getInitialPlan(),
   config: null,
   session: null,
   user: null,
@@ -149,23 +174,126 @@ function setLoadingButton(btn, loading, loadingText, defaultText) {
   }
 }
 
-function showView(name) {
-  $("view-loading").hidden = name !== "loading";
-  $("view-auth").hidden = name !== "auth";
-  $("view-confirm-email").hidden = name !== "confirm";
-  $("view-dashboard").hidden = name !== "dashboard";
+function setWizardStep(step, { scroll = true } = {}) {
+  const target = step === 3 ? 3 : step === 2 ? 2 : 1;
+  state.step = target;
 
+  $("wizard-step-1").hidden = target !== 1;
+  $("wizard-step-2").hidden = target !== 2;
+  $("wizard-step-3").hidden = target !== 3;
+
+  document.querySelectorAll("[data-step-indicator]").forEach((item) => {
+    const n = Number(item.dataset.stepIndicator);
+    const badge = item.querySelector("[data-step-badge]");
+    if (n < target) {
+      item.dataset.state = "done";
+      item.removeAttribute("aria-current");
+      if (badge) badge.textContent = "✓";
+    } else if (n === target) {
+      item.dataset.state = "active";
+      item.setAttribute("aria-current", "step");
+      if (badge) badge.textContent = String(n);
+    } else {
+      item.dataset.state = "pending";
+      item.removeAttribute("aria-current");
+      if (badge) badge.textContent = String(n);
+    }
+  });
+
+  if (scroll) {
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    const anchor = $("wizard-top");
+    if (anchor) {
+      anchor.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    } else {
+      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    }
+  }
+}
+
+function updateHeaderUserUI() {
   const signedIn = Boolean(state.session && state.user);
   $("user-chip").hidden = !signedIn;
   $("btn-logout").hidden = !signedIn;
   if (signedIn) {
     $("user-chip").textContent = state.user.email || "";
   }
+  const emailSummary = $("summary-user-email-3");
+  if (emailSummary) {
+    emailSummary.textContent = signedIn ? `Cuenta: ${state.user.email || ""}` : "";
+  }
+}
+
+function renderStep1SessionBar() {
+  const bar = $("step1-session-bar");
+  const msg = $("step1-session-msg");
+  const btn = $("btn-step1-status");
+  if (!bar || !msg || !btn) return;
+
+  const confirmedUser = Boolean(state.session && state.user?.email_confirmed_at);
+  if (!confirmedUser) {
+    bar.hidden = true;
+    return;
+  }
+
+  bar.hidden = false;
+  clearEl(msg);
+  const email = state.user.email || "";
+  const ent = state.entitlement;
+  const isPending = ent?.latest_request?.status === "pending";
+  const isActive = ent?.is_premium === true;
+
+  msg.appendChild(document.createTextNode("Conectado como "));
+  const strong = document.createElement("strong");
+  strong.textContent = email;
+  msg.appendChild(strong);
+
+  if (isPending) {
+    msg.appendChild(document.createTextNode(" · Tienes un pago en revisión."));
+    btn.textContent = "Ver estado de mi pago →";
+    btn.hidden = false;
+  } else if (isActive) {
+    msg.appendChild(document.createTextNode(` · Premium activo hasta el ${fmtDateOnly(ent.premium_until)}.`));
+    btn.textContent = "Ver mi estado →";
+    btn.hidden = false;
+  } else {
+    msg.appendChild(document.createTextNode(" · Al elegir un plan pasarás directo al paso 3."));
+    btn.hidden = true;
+  }
+}
+
+function showView(name) {
+  $("view-loading").hidden = name !== "loading";
+  $("view-auth").hidden = name !== "auth";
+  $("view-confirm-email").hidden = name !== "confirm";
+  $("view-dashboard").hidden = name !== "dashboard";
+  updateHeaderUserUI();
+}
+
+function updatePlanSummaryBars() {
+  const isYearly = state.selectedPlan === "yearly";
+  const planName = isYearly ? "Anual · 365 días" : "Mensual · 30 días";
+  const plan = state.config?.plans?.[state.selectedPlan];
+  const usdText = plan ? `USD ${fmtMoney(plan.price_usd)}` : isYearly ? "USD 19,99" : "USD 2,99";
+  const vesText = plan?.price_ves ? ` · ≈ Bs. ${fmtMoney(plan.price_ves)}` : "";
+  const fullPrice = `${usdText}${vesText}`;
+
+  const name2 = $("summary-plan-name-2");
+  const price2 = $("summary-plan-price-2");
+  const name3 = $("summary-plan-name-3");
+  const price3 = $("summary-plan-price-3");
+  if (name2) name2.textContent = planName;
+  if (price2) price2.textContent = fullPrice;
+  if (name3) name3.textContent = planName;
+  if (price3) price3.textContent = fullPrice;
 }
 
 function updatePlanSelectionUI() {
   document.querySelectorAll("[data-plan-select]").forEach((btn) => {
     btn.setAttribute("aria-pressed", String(btn.dataset.planSelect === state.selectedPlan));
+  });
+  document.querySelectorAll("[data-plan-card]").forEach((card) => {
+    card.classList.toggle("is-selected", card.dataset.planCard === state.selectedPlan);
   });
 
   const cfg = state.config;
@@ -182,6 +310,11 @@ function updatePlanSelectionUI() {
     smY.textContent = "/ año";
     $("price-usd-yearly").appendChild(smY);
 
+    const eqY = $("price-eq-yearly");
+    if (eqY && Number(y.price_usd) > 0) {
+      eqY.textContent = `≈ USD ${fmtMoney(Number(y.price_usd) / 12)} / mes`;
+    }
+
     $("price-ves-monthly").textContent = m.price_ves ? `≈ Bs. ${fmtMoney(m.price_ves)}` : "Tasa BCV no disponible";
     $("price-ves-yearly").textContent = y.price_ves ? `≈ Bs. ${fmtMoney(y.price_ves)}` : "Tasa BCV no disponible";
 
@@ -192,6 +325,7 @@ function updatePlanSelectionUI() {
     $("bn-amount").value = Number(selected.price_usd).toFixed(2);
   }
 
+  updatePlanSummaryBars();
   renderPaymentMethodDetails();
 }
 
@@ -234,8 +368,9 @@ function renderBcvBox() {
     metaParts.push(`Actualizada: ${updated}`);
   }
   if (metaParts.length > 0) {
-    box.appendChild(document.createElement("br"));
-    box.appendChild(document.createTextNode(metaParts.join(" · ")));
+    const metaSpan = document.createElement("span");
+    metaSpan.textContent = metaParts.join(" · ");
+    box.appendChild(metaSpan);
   }
 }
 
@@ -513,7 +648,7 @@ function renderDashboard() {
 
   divider.hidden = card.hidden;
   checkout.hidden = false;
-  $("checkout-heading").textContent = "3. Reporta tu pago";
+  $("checkout-heading").textContent = "Reporta tu pago";
   $("checkout-subheading").textContent = "Realiza el pago con los datos de abajo y envía la referencia para activarte.";
 
   if (state.config && !state.config.checkout_enabled) {
@@ -540,8 +675,9 @@ async function loadCheckoutConfig() {
       const strong = document.createElement("strong");
       strong.textContent = "Tasa BCV no disponible temporalmente";
       bcvBox.appendChild(strong);
-      bcvBox.appendChild(document.createElement("br"));
-      bcvBox.appendChild(document.createTextNode("Binance Pay en USDT sigue disponible (USD 19,99 anual · USD 2,99 mensual)."));
+      const span = document.createElement("span");
+      span.textContent = "Binance Pay en USDT sigue disponible (USD 19,99 anual · USD 2,99 mensual).";
+      bcvBox.appendChild(span);
     }
     const vesY = $("price-ves-yearly");
     const vesM = $("price-ves-monthly");
@@ -554,30 +690,42 @@ async function loadCheckoutConfig() {
   }
 }
 
-async function refreshAccountState(silent = false) {
+async function refreshAccountState(silent = false, { targetStep = null, scroll = true } = {}) {
   if (!state.session) {
+    state.user = null;
+    state.entitlement = null;
     showView("auth");
+    renderStep1SessionBar();
+    if (targetStep) setWizardStep(targetStep, { scroll });
     return;
   }
-  if (!silent) showView("loading");
+  if (!silent && state.step === 2) showView("loading");
 
   const user = await fetchUser(state.session.access_token);
   if (!user) {
     state.session = null;
     state.user = null;
+    state.entitlement = null;
     showView("auth");
+    renderStep1SessionBar();
+    if (targetStep) setWizardStep(targetStep, { scroll });
     return;
   }
   state.user = user;
+  updateHeaderUserUI();
 
   if (!user.email_confirmed_at) {
     state.pendingEmail = user.email || "";
     $("confirm-email-target").textContent = state.pendingEmail;
     showView("confirm");
+    renderStep1SessionBar();
+    setWizardStep(2, { scroll });
     return;
   }
 
-  await loadCheckoutConfig();
+  if (!state.config) {
+    await loadCheckoutConfig();
+  }
   try {
     state.entitlement = await rpc("get_my_entitlement", { p_device_id: null });
     showAlert($("dash-alert"), "");
@@ -586,6 +734,10 @@ async function refreshAccountState(silent = false) {
   }
   showView("dashboard");
   renderDashboard();
+  renderStep1SessionBar();
+  if (targetStep) {
+    setWizardStep(targetStep, { scroll });
+  }
 }
 
 function startResendCooldown() {
@@ -631,12 +783,46 @@ function isValidNewPassword(password) {
 }
 
 function wireEvents() {
+  // Paso 1: Elegir plan y avanzar automáticamente al Paso 2 (o directo al Paso 3 si ya tiene sesión)
   document.querySelectorAll("[data-plan-select]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.selectedPlan = btn.dataset.planSelect;
+      state.selectedPlan = normalizePlan(btn.dataset.planSelect);
+      saveSelectedPlan(state.selectedPlan);
       updatePlanSelectionUI();
+
+      if (state.session && state.user?.email_confirmed_at) {
+        if (state.entitlement?.is_premium) {
+          state.showRenewForm = true;
+        }
+        showView("dashboard");
+        renderDashboard();
+        setWizardStep(3);
+      } else if (state.session && state.user && !state.user.email_confirmed_at) {
+        showView("confirm");
+        setWizardStep(2);
+      } else {
+        showView("auth");
+        setWizardStep(2);
+      }
     });
   });
+
+  // Volver al Paso 1 desde "Cambiar plan" o desde el Stepper
+  document.querySelectorAll("[data-change-plan], [data-step-goto='1']").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (state.step !== 1) setWizardStep(1);
+    });
+  });
+
+  // Acceso rápido al estado actual para usuarios con sesión activa en Paso 1
+  const btnStep1Status = $("btn-step1-status");
+  if (btnStep1Status) {
+    btnStep1Status.addEventListener("click", () => {
+      showView("dashboard");
+      renderDashboard();
+      setWizardStep(3);
+    });
+  }
 
   $("tab-register").addEventListener("click", () => setAuthTab("register"));
   $("tab-login").addEventListener("click", () => setAuthTab("login"));
@@ -652,6 +838,8 @@ function wireEvents() {
     state.showRenewForm = false;
     await loadCheckoutConfig();
     showView("auth");
+    renderStep1SessionBar();
+    setWizardStep(1);
   });
 
   // Registro
@@ -672,15 +860,17 @@ function wireEvents() {
     const btn = $("btn-reg-submit");
     setLoadingButton(btn, true, "Creando cuenta…", "Crear cuenta y continuar");
     showAlert($("auth-alert"), "");
+    saveSelectedPlan(state.selectedPlan);
     try {
       const res = await signUp(email, password);
       state.pendingEmail = email.toLowerCase();
       if (res.session && !res.needsConfirmation) {
         state.session = res.session;
-        await refreshAccountState();
+        await refreshAccountState(false, { targetStep: 3 });
       } else {
         $("confirm-email-target").textContent = state.pendingEmail;
         showView("confirm");
+        setWizardStep(2);
         startResendCooldown();
       }
     } catch (err) {
@@ -698,14 +888,16 @@ function wireEvents() {
     const btn = $("btn-login-submit");
     setLoadingButton(btn, true, "Entrando…", "Iniciar sesión");
     showAlert($("auth-alert"), "");
+    saveSelectedPlan(state.selectedPlan);
     try {
       state.session = await signIn(email, password);
-      await refreshAccountState();
+      await refreshAccountState(false, { targetStep: 3 });
     } catch (err) {
       if (err.message.toLowerCase().includes("confirmado")) {
         state.pendingEmail = email.toLowerCase();
         $("confirm-email-target").textContent = state.pendingEmail;
         showView("confirm");
+        setWizardStep(2);
       } else {
         showAlert($("auth-alert"), err.message);
       }
@@ -729,12 +921,13 @@ function wireEvents() {
       const res = await verifyOtp(state.pendingEmail, code, "signup");
       if (res.session) {
         state.session = res.session;
-        await refreshAccountState();
+        await refreshAccountState(false, { targetStep: 3 });
       } else {
         showAlert($("confirm-alert"), "Correo confirmado. Ahora inicia sesión con tu contraseña.", "ok");
         setAuthTab("login");
         $("login-email").value = state.pendingEmail;
         showView("auth");
+        setWizardStep(2);
       }
     } catch (err) {
       showAlert($("confirm-alert"), err.message);
@@ -843,7 +1036,7 @@ function wireEvents() {
       state.recoveryToken = null;
       $("auth-tabs").hidden = false;
       if (state.session) {
-        await refreshAccountState();
+        await refreshAccountState(false, { targetStep: 3 });
       } else {
         setAuthTab("login");
         $("login-email").value = state.forgotEmail;
@@ -947,9 +1140,11 @@ function wireEvents() {
 async function init() {
   wireEvents();
   updatePlanSelectionUI();
+  setWizardStep(1, { scroll: false });
 
   const captured = await captureSessionFromUrlHash();
-  if (captured?.session) {
+  const fromEmailRedirect = Boolean(captured?.session);
+  if (fromEmailRedirect) {
     state.session = captured.session;
   } else {
     state.session = getStoredSession();
@@ -957,9 +1152,15 @@ async function init() {
 
   await loadCheckoutConfig();
   if (state.session) {
-    await refreshAccountState();
+    // Si vuelve desde el enlace de confirmación de correo, avanzar directo al Paso 3 con el plan guardado.
+    // Si ya tenía sesión previa y entra desde cero, mostrar Paso 1 con aviso discreto de sesión activa.
+    await refreshAccountState(true, {
+      targetStep: fromEmailRedirect ? 3 : 1,
+      scroll: false,
+    });
   } else {
     showView("auth");
+    setWizardStep(1, { scroll: false });
   }
 }
 
