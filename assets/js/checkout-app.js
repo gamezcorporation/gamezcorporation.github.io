@@ -346,6 +346,18 @@ function makeKvItem(k, v) {
   return row;
 }
 
+function makeSupportNote(prefixText, subjectText) {
+  const note = document.createElement("p");
+  note.className = "status-support";
+  note.appendChild(document.createTextNode(prefixText + " "));
+  const link = document.createElement("a");
+  link.href = `mailto:appchekash@gmail.com?subject=${encodeURIComponent(subjectText)}`;
+  link.textContent = "appchekash@gmail.com";
+  note.appendChild(link);
+  note.appendChild(document.createTextNode("."));
+  return note;
+}
+
 function renderDashboard() {
   const ent = state.entitlement;
   const card = $("status-card");
@@ -390,6 +402,12 @@ function renderDashboard() {
     card.appendChild(p);
     card.appendChild(kv);
     card.appendChild(btnRefresh);
+    card.appendChild(
+      makeSupportNote(
+        "Si la validación tarda más de lo habitual, escríbenos con tu referencia a",
+        `Validación pendiente Chekash Premium (${latest.reference_raw || ""})`,
+      ),
+    );
 
     checkout.hidden = true;
     divider.hidden = true;
@@ -470,6 +488,12 @@ function renderDashboard() {
     card.appendChild(badge);
     card.appendChild(h2);
     card.appendChild(p);
+    card.appendChild(
+      makeSupportNote(
+        "Si crees que hubo un error o necesitas ayuda con tu comprobante, escríbenos a",
+        `Pago rechazado Chekash Premium (${latest.reference_raw || ""})`,
+      ),
+    );
   } else if (isExpired) {
     card.hidden = false;
     card.className = "status-hero";
