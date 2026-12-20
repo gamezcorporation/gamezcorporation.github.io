@@ -5,7 +5,9 @@
   if (!root) return;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const API = 'https://ve.dolarapi.com/v1/';
-  const st = { mode: 'unit', foreign: 'usd', cur: 'f', price: '', weight: '', wu: 'g', active: 'price', vat: null, qty: 1, src: 'oficial', rates: { usd: 939.32, eur: 1014.04 }, items: [] };
+  const BCV_API = 'https://lypoawcwjqnfbblnedqj.supabase.co/functions/v1/checkout-config';
+  const BCV_KEY = 'sb_publishable_vKofBJh_1JNf3ecTTD0QZA_1BJjV7PJ';
+  const st = { mode: 'unit', foreign: 'usd', cur: 'f', price: '', weight: '', wu: 'g', active: 'price', vat: null, qty: 1, src: 'oficial', rates: { usd: 947.40, eur: 1011.45 }, items: [] };
 
   /* ---- Cuenta: igual que la app ---- */
   const r2 = x => Math.round(Number(x.toFixed(8)) * 100) / 100;
@@ -158,7 +160,7 @@
   });
   document.addEventListener('pointerdown', e => { if (!e.target.closest('.vat')) q('[data-menu]').hidden = true; });
 
-  /* ---- Tasas en vivo: ve.dolarapi.com ---- */
+  /* ---- Tasas en vivo: BCV oficial (misma regla de fin de semana que la app) con respaldo ve.dolarapi.com ---- */
   const ri = { usd: $('[data-r=usd]'), eur: $('[data-r=eur]') }, status = $('[data-rt-status]');
   const showRates = () => { if (ri.usd) ri.usd.value = fmt(st.rates.usd); if (ri.eur) ri.eur.value = fmt(st.rates.eur); };
   const parseRate = t => { t = t.trim(); const v = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t; return parseFloat(v); };
@@ -167,16 +169,49 @@
     const j = await r.json(), v = j.promedio ?? j.venta; if (!(v > 0)) throw new Error('sin tasa');
     return { v: r2(v), d: j.fechaActualizacion };
   };
+  const getChekashBcv = async () => {
+    const r = await fetch(BCV_API, { cache: 'no-store', headers: { apikey: BCV_KEY } });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json(), b = j?.bcv;
+    if (!b || !(b.rate_ves > 0)) throw new Error('sin tasa bcv');
+    return {
+      usd: r2(b.rate_ves),
+      eur: b.eur_rate_ves > 0 ? r2(b.eur_rate_ves) : null,
+      d: b.rate_date || b.fetched_at,
+      src: b.source || 'bcv',
+    };
+  };
   let live = false;
   const emitRates = fecha => window.dispatchEvent(new CustomEvent('chekash:rates', { detail: { usd: st.rates.usd, eur: st.rates.eur, fecha } }));
   const load = async () => {
     if (status) status.textContent = 'Trayendo las tasas de hoy…';
+    let fecha = '';
+    if (st.src === 'oficial') {
+      try {
+        const b = await getChekashBcv();
+        st.rates.usd = b.usd;
+        if (b.eur) {
+          st.rates.eur = b.eur;
+        } else {
+          try { st.rates.eur = (await get('euros/oficial')).v; } catch {}
+        }
+        live = true;
+        fecha = b.d ? new Date(b.d).toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit', timeZone: 'America/Caracas' }) : '';
+        if (status) {
+          status.textContent = b.src === 'bcv'
+            ? `Tasa oficial BCV${fecha ? ' (fecha valor ' + fecha + ')' : ''}. Puedes cambiarlas.`
+            : `Tasa oficial BCV${fecha ? ', actualizada el ' + fecha : ''}. Puedes cambiarlas.`;
+        }
+        showRates(); update(); emitRates(fecha);
+        return;
+      } catch {}
+    }
     const [u, e] = await Promise.allSettled([get('dolares/' + st.src), get('euros/oficial')]);
     if (u.status === 'fulfilled') st.rates.usd = u.value.v;
     if (e.status === 'fulfilled') st.rates.eur = e.value.v;
     live = u.status === 'fulfilled' || e.status === 'fulfilled';
     const d = (u.status === 'fulfilled' && u.value?.d) || (e.status === 'fulfilled' && e.value?.d);
-    const fecha = d ? new Date(d).toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit', timeZone: 'America/Caracas' }) : '';
+    fecha = d ? new Date(d).toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit', timeZone: 'America/Caracas' }) : '';
     if (status) status.textContent = live ? `Tasas de ve.dolarapi.com${fecha ? ', actualizadas el ' + fecha : ''}. Puedes cambiarlas.` : 'No pudimos traer las tasas de hoy: usamos unas de ejemplo. Escribe la tuya.';
     showRates(); update(); emitRates(fecha);
   };

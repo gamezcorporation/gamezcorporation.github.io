@@ -118,6 +118,10 @@
               <label for="reg-password">Contraseña</label>
               <input id="reg-password" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres, letras y números" required>
             </div>
+            <div class="field">
+              <label for="reg-password-confirm">Confirmar contraseña</label>
+              <input id="reg-password-confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Repite tu contraseña" required>
+            </div>
             <button type="submit" class="btn btn-lime btn-block" id="btn-reg-submit">Crear cuenta y continuar</button>
             <p class="field-hint">Te enviaremos un correo de confirmación antes de mostrarte los datos de pago.</p>
           </form>
@@ -163,6 +167,10 @@
               <div class="field">
                 <label for="forgot-new-pass">Nueva contraseña</label>
                 <input id="forgot-new-pass" type="password" minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres, letras y números" required>
+              </div>
+              <div class="field">
+                <label for="forgot-new-pass-confirm">Confirmar nueva contraseña</label>
+                <input id="forgot-new-pass-confirm" type="password" minlength="8" autocomplete="new-password" placeholder="Repite tu nueva contraseña" required>
               </div>
               <button type="submit" class="btn btn-lime btn-block" id="btn-forgot-save">Guardar nueva contraseña</button>
             </form>
@@ -309,6 +317,6 @@
   </div>
 </footer>
 
-<script type="module" src="../assets/js/checkout-app.js?v=20261219"></script>
+<script type="module" src="../assets/js/checkout-app.js?v=20261219-2"></script>
 </body>
 </html>

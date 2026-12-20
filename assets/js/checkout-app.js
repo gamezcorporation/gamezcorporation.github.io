@@ -156,6 +156,18 @@ function updatePlanSelectionUI() {
   renderPaymentMethodDetails();
 }
 
+function fmtShortDateVe(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("es-VE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "America/Caracas",
+  });
+}
+
 function renderBcvBox() {
   const box = $("bcv-box");
   const bcv = state.config?.bcv;
@@ -163,15 +175,28 @@ function renderBcvBox() {
     box.textContent = "No pudimos consultar la tasa BCV en este momento. Intenta recargar en unos minutos.";
     return;
   }
-  const sourceLabel = bcv.source === "manual" ? "Tasa oficial manual" : "Tasa BCV vigente";
+  const sourceLabel =
+    bcv.source === "manual"
+      ? "Tasa oficial manual"
+      : bcv.source === "bcv"
+        ? "Tasa BCV oficial"
+        : "Tasa BCV vigente";
+  const valueDate = bcv.rate_date ? fmtShortDateVe(bcv.rate_date) : "";
   const updated = fmtDateTime(bcv.fetched_at || bcv.rate_date);
   clearEl(box);
   const strong = document.createElement("strong");
   strong.textContent = `${sourceLabel}: Bs. ${fmtMoney(bcv.rate_ves)} / USD`;
   box.appendChild(strong);
+  const metaParts = [];
+  if (bcv.source === "bcv" && valueDate) {
+    metaParts.push(`Fecha valor: ${valueDate}`);
+  }
   if (updated) {
+    metaParts.push(`Actualizada: ${updated}`);
+  }
+  if (metaParts.length > 0) {
     box.appendChild(document.createElement("br"));
-    box.appendChild(document.createTextNode(`Actualizada: ${updated}`));
+    box.appendChild(document.createTextNode(metaParts.join(" · ")));
   }
 }
 
@@ -550,8 +575,14 @@ function wireEvents() {
     e.preventDefault();
     const email = $("reg-email").value.trim();
     const password = $("reg-password").value;
+    const confirm = $("reg-password-confirm").value;
     if (!isValidNewPassword(password)) {
       showAlert($("auth-alert"), "La contraseña debe tener al menos 8 caracteres, con letras y números.");
+      return;
+    }
+    if (password !== confirm) {
+      showAlert($("auth-alert"), "Las contraseñas no coinciden.");
+      $("reg-password-confirm").focus();
       return;
     }
     const btn = $("btn-reg-submit");
@@ -710,8 +741,14 @@ function wireEvents() {
   $("form-forgot-password").addEventListener("submit", async (e) => {
     e.preventDefault();
     const pass = $("forgot-new-pass").value;
+    const confirm = $("forgot-new-pass-confirm").value;
     if (!isValidNewPassword(pass)) {
       showAlert($("auth-alert"), "La contraseña debe tener al menos 8 caracteres, con letras y números.");
+      return;
+    }
+    if (pass !== confirm) {
+      showAlert($("auth-alert"), "Las contraseñas no coinciden.");
+      $("forgot-new-pass-confirm").focus();
       return;
     }
     const btn = $("btn-forgot-save");
