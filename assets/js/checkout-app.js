@@ -693,9 +693,9 @@ function wireEvents() {
   // Confirmar correo por OTP opcional
   $("form-confirm-otp").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const code = $("confirm-otp-input").value.trim();
+    const code = $("confirm-otp-input").value.replace(/\s+/g, "").trim();
     if (!code) {
-      showAlert($("confirm-alert"), "Escribe el código de 6 dígitos o abre el enlace que te llegó por correo.", "warn");
+      showAlert($("confirm-alert"), "Escribe el código de verificación o abre el enlace que te llegó por correo.", "warn");
       return;
     }
     const btn = $("btn-confirm-otp");
@@ -737,7 +737,7 @@ function wireEvents() {
     showView("auth");
   });
 
-  // Recuperación de contraseña (OTP de 6 dígitos)
+  // Recuperación de contraseña (código OTP por correo)
   $("btn-open-forgot").addEventListener("click", () => {
     $("form-login").hidden = true;
     $("form-register").hidden = true;
@@ -747,7 +747,7 @@ function wireEvents() {
     $("form-forgot-verify").hidden = true;
     $("form-forgot-password").hidden = true;
     $("forgot-email").value = $("login-email").value.trim();
-    $("forgot-step-desc").textContent = "Te enviaremos un código de 6 dígitos a tu correo.";
+    $("forgot-step-desc").textContent = "Te enviaremos un código de verificación a tu correo.";
     showAlert($("auth-alert"), "");
   });
 
@@ -768,7 +768,7 @@ function wireEvents() {
       state.forgotEmail = email.toLowerCase();
       $("form-forgot-request").hidden = true;
       $("form-forgot-verify").hidden = false;
-      $("forgot-step-desc").textContent = `Escribe el código de 6 dígitos que enviamos a ${state.forgotEmail}.`;
+      $("forgot-step-desc").textContent = `Escribe el código de verificación que enviamos a ${state.forgotEmail}.`;
       showAlert($("auth-alert"), "Código enviado. Revisa tu correo y Spam.", "ok");
     } catch (err) {
       showAlert($("auth-alert"), err.message);
@@ -779,7 +779,7 @@ function wireEvents() {
 
   $("form-forgot-verify").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const code = $("forgot-code").value.trim();
+    const code = $("forgot-code").value.replace(/\s+/g, "").trim();
     const btn = $("btn-forgot-verify");
     setLoadingButton(btn, true, "Verificando…", "Verificar código");
     showAlert($("auth-alert"), "");

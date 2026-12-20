@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap">
 <link rel="canonical" href="https://chekash.com/premium/">
-<link rel="stylesheet" href="../assets/css/premium.css?v=20261220-v13">
+<link rel="stylesheet" href="../assets/css/premium.css?v=20261220-v14">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Chekash">
 <meta property="og:locale" content="es_VE">
@@ -175,11 +175,11 @@
             </div>
           </form>
 
-          <!-- Recuperación de clave en 3 pasos (OTP de 6 dígitos compatible con Android) -->
+          <!-- Recuperación de clave en 3 pasos (OTP por correo) -->
           <div id="forgot-panel" hidden>
             <div class="divider"></div>
             <h3 class="card-title">Recuperar contraseña</h3>
-            <p class="card-sub" id="forgot-step-desc">Te enviaremos un código de 6 dígitos a tu correo.</p>
+            <p class="card-sub" id="forgot-step-desc">Te enviaremos un código de verificación a tu correo.</p>
 
             <form id="form-forgot-request" class="form-grid">
               <div class="field">
@@ -191,8 +191,8 @@
 
             <form id="form-forgot-verify" class="form-grid" hidden>
               <div class="field">
-                <label for="forgot-code">Código de 6 dígitos</label>
-                <input id="forgot-code" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="123456" required class="mono">
+                <label for="forgot-code">Código de verificación</label>
+                <input id="forgot-code" type="text" inputmode="numeric" maxlength="10" autocomplete="one-time-code" placeholder="Ej. 12345678" required class="mono">
               </div>
               <button type="submit" class="btn btn-lime btn-block" id="btn-forgot-verify">Verificar código</button>
             </form>
@@ -218,24 +218,27 @@
         <!-- Vista B: Espera de confirmación de correo -->
         <div id="view-confirm-email" hidden>
           <span class="badge badge-amber">Paso obligatorio antes de pagar</span>
-          <h2 class="card-title confirm-title">Confirma tu correo electrónico</h2>
-          <p class="card-sub">Enviamos un correo a <strong id="confirm-email-target"></strong>. Revisa tu bandeja principal y también <strong>Spam / Promociones</strong>.</p>
+          <h2 class="card-title confirm-title">Abre el enlace que enviamos a tu correo</h2>
+          <p class="card-sub">Enviamos un enlace de confirmación a <strong id="confirm-email-target"></strong>. Revisa tu bandeja principal y también <strong>Spam / Promociones</strong>.</p>
           <div id="confirm-alert" class="alert" hidden></div>
 
-          <p class="field-hint confirm-hint">Puedes abrir el enlace que te llegó o escribir el código de 6 dígitos si tu correo lo incluye. Los datos de Pago Móvil y Binance se mostrarán justo después de confirmar.</p>
+          <p class="field-hint confirm-hint">Al hacer clic en el enlace del correo volverás aquí automáticamente y verás los datos de Pago Móvil y Binance. Si lo abriste desde otro dispositivo, pulsa el botón de abajo para iniciar sesión.</p>
 
-          <form id="form-confirm-otp" class="form-grid">
-            <div class="field">
-              <label for="confirm-otp-input">Código de confirmación (opcional)</label>
-              <input id="confirm-otp-input" type="text" inputmode="numeric" maxlength="8" placeholder="123456" class="mono">
-            </div>
-            <button type="submit" class="btn btn-lime btn-block" id="btn-confirm-otp">Confirmar código</button>
-          </form>
-
-          <div class="inline-actions confirm-actions">
-            <button type="button" class="btn btn-outline btn-sm" id="btn-resend-email">Reenviar correo</button>
-            <button type="button" class="btn-link" id="btn-confirm-back-login">Ya confirmé, iniciar sesión</button>
+          <div class="confirm-primary-actions">
+            <button type="button" class="btn btn-lime btn-block" id="btn-confirm-back-login">Ya confirmé el enlace, iniciar sesión</button>
+            <button type="button" class="btn btn-outline btn-block" id="btn-resend-email">Reenviar correo</button>
           </div>
+
+          <details class="otp-fallback">
+            <summary>¿Te llegó un código numérico en lugar de enlace?</summary>
+            <form id="form-confirm-otp" class="form-grid">
+              <div class="field">
+                <label for="confirm-otp-input">Código de verificación</label>
+                <input id="confirm-otp-input" type="text" inputmode="numeric" maxlength="10" placeholder="Ej. 12345678" class="mono">
+              </div>
+              <button type="submit" class="btn btn-outline btn-block" id="btn-confirm-otp">Confirmar código</button>
+            </form>
+          </details>
         </div>
 
         <!-- Vista C: Dashboard de Estado de Cuenta + Checkout Pago Móvil / Binance -->
@@ -362,6 +365,6 @@
   </div>
 </footer>
 
-<script type="module" src="../assets/js/checkout-app.js?v=20261220-v12"></script>
+<script type="module" src="../assets/js/checkout-app.js?v=20261220-v14"></script>
 </body>
 </html>
