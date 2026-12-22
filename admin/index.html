@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="../assets/css/premium.css?v=20261220-v16">
-<link rel="stylesheet" href="../assets/css/admin.css?v=20261220-v17">
+<link rel="stylesheet" href="../assets/css/admin.css?v=20261222-v18">
 </head>
 <body>
 <header class="pm-header">
@@ -429,8 +429,37 @@
   </div>
 </main>
 
+<!-- Modal de confirmación para eliminar registros -->
+<div id="admin-delete-modal" class="adm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adm-del-title" aria-describedby="adm-del-desc" hidden>
+  <div class="adm-modal" role="document">
+    <div class="adm-modal-head">
+      <div class="adm-modal-head-text">
+        <span class="badge badge-alert">Acción irreversible</span>
+        <h2 id="adm-del-title" class="card-title">Eliminar registro</h2>
+      </div>
+      <button type="button" id="adm-del-close" class="adm-modal-close" aria-label="Cerrar diálogo">×</button>
+    </div>
+
+    <p id="adm-del-desc" class="adm-modal-desc"></p>
+    <div id="adm-del-summary" class="adm-modal-summary"></div>
+    <p id="adm-del-note" class="adm-modal-note" hidden></p>
+
+    <form id="adm-del-form" class="form-grid" novalidate>
+      <div class="field">
+        <label for="adm-del-input">Para confirmar, escribe <code class="adm-del-keyword mono">delete</code></label>
+        <input id="adm-del-input" type="text" class="mono" placeholder="delete" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <div id="adm-del-error" class="alert alert-error adm-modal-error" role="alert" hidden></div>
+      <div class="adm-modal-actions">
+        <button type="button" id="adm-del-cancel" class="btn btn-outline btn-sm">Cancelar</button>
+        <button type="submit" id="adm-del-confirm" class="btn btn-danger btn-sm" disabled>Eliminar registro</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div id="admin-toast" class="adm-toast" role="status" aria-live="polite" hidden></div>
 
-<script type="module" src="../assets/js/admin-app.js?v=20261220-v17"></script>
+<script type="module" src="../assets/js/admin-app.js?v=20261222-v18"></script>
 </body>
 </html>

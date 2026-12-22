@@ -625,6 +625,149 @@
   padding-top: 8px;
 }
 
+/* ---------- BOTÓN X ELIMINAR REGISTRO ---------- */
+.adm-delete-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink-muted);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  flex: none;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms var(--ease);
+}
+.adm-delete-x:active {
+  transform: scale(0.95);
+}
+.adm-delete-x:focus-visible {
+  border-color: var(--alert-border);
+  color: var(--alert);
+  background: var(--alert-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .adm-delete-x:hover {
+    border-color: var(--alert-border);
+    color: var(--alert);
+    background: var(--alert-soft);
+  }
+}
+
+/* ---------- MODAL CONFIRMAR ELIMINACIÓN ---------- */
+.adm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(3, 12, 8, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.adm-modal {
+  width: min(100%, 460px);
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--alert-border);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: grid;
+  gap: 14px;
+}
+.adm-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.adm-modal-head-text {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.adm-modal-head-text .card-title {
+  margin-bottom: 0;
+}
+.adm-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink-muted);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  flex: none;
+  transition: color 130ms ease, border-color 130ms ease, background-color 130ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .adm-modal-close:hover {
+    color: var(--ink);
+    border-color: rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+.adm-modal-desc {
+  font-size: 0.92rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+.adm-modal-summary {
+  display: grid;
+  gap: 7px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.86rem;
+}
+.adm-modal-note {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-ink);
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+.adm-del-keyword {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--alert-soft);
+  border: 1px solid var(--alert-border);
+  color: var(--alert);
+  font-weight: 700;
+}
+.adm-modal-error {
+  margin-bottom: 0;
+  font-size: 0.85rem;
+}
+.adm-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
 /* ---------- TOAST ---------- */
 .adm-toast {
   position: fixed;
@@ -1059,6 +1202,8 @@
   .adm-nav-btn,
   .adm-chip,
   .adm-tool-btn,
+  .adm-delete-x,
+  .adm-modal-close,
   .adm-switch,
   .adm-switch::after,
   .an-bar-fill,

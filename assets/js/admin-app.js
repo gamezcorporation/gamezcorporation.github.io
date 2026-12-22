@@ -55,6 +55,12 @@ const state = {
   autoRefresh: false,
   autoTimer: null,
   toastTimer: null,
+  deleteModal: {
+    active: false,
+    busy: false,
+    target: null,
+    triggerEl: null,
+  },
 };
 
 const NO_TRACK_KEY = "chk_no_track";
@@ -251,6 +257,187 @@ function kvRow(label, value, extraClass = "") {
   row.appendChild(el("span", "", label));
   row.appendChild(el("span", "mono", value));
   return row;
+}
+
+// ---------------------------------------------------------------------------
+// Modal de confirmación para eliminar registros (requiere escribir "delete")
+// ---------------------------------------------------------------------------
+function makeDeleteButton(ariaLabel, onClick) {
+  const btn = el("button", "adm-delete-x", "×");
+  btn.type = "button";
+  btn.setAttribute("aria-label", ariaLabel);
+  btn.title = ariaLabel;
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onClick(btn);
+  });
+  return btn;
+}
+
+function setDeleteModalError(msg) {
+  const errEl = $("adm-del-error");
+  if (!errEl) return;
+  if (!msg) {
+    errEl.hidden = true;
+    errEl.textContent = "";
+    return;
+  }
+  errEl.textContent = msg;
+  errEl.hidden = false;
+}
+
+function openDeleteModal({ title, description, rows = [], note = "", confirmLabel = "Eliminar registro", onConfirm, triggerEl = null }) {
+  const modal = $("admin-delete-modal");
+  const titleEl = $("adm-del-title");
+  const descEl = $("adm-del-desc");
+  const summaryEl = $("adm-del-summary");
+  const noteEl = $("adm-del-note");
+  const inputEl = $("adm-del-input");
+  const confirmBtn = $("adm-del-confirm");
+  const cancelBtn = $("adm-del-cancel");
+  const closeBtn = $("adm-del-close");
+  if (!modal || !inputEl || !confirmBtn) return;
+
+  state.deleteModal = {
+    active: true,
+    busy: false,
+    target: { onConfirm, confirmLabel },
+    triggerEl,
+  };
+
+  titleEl.textContent = title || "Eliminar registro";
+  descEl.textContent = description || "Esta acción eliminará el registro de forma permanente.";
+
+  clearEl(summaryEl);
+  rows.forEach(([label, value]) => {
+    summaryEl.appendChild(kvRow(label, value));
+  });
+  summaryEl.hidden = rows.length === 0;
+
+  if (note) {
+    noteEl.textContent = note;
+    noteEl.hidden = false;
+  } else {
+    noteEl.textContent = "";
+    noteEl.hidden = true;
+  }
+
+  inputEl.value = "";
+  inputEl.disabled = false;
+  confirmBtn.textContent = confirmLabel;
+  confirmBtn.disabled = true;
+  cancelBtn.disabled = false;
+  closeBtn.disabled = false;
+  setDeleteModalError("");
+
+  modal.hidden = false;
+  requestAnimationFrame(() => inputEl.focus());
+}
+
+function closeDeleteModal({ force = false } = {}) {
+  const modal = $("admin-delete-modal");
+  if (!modal || modal.hidden) return;
+  if (state.deleteModal.busy && !force) return;
+
+  const trigger = state.deleteModal.triggerEl;
+  modal.hidden = true;
+  state.deleteModal = {
+    active: false,
+    busy: false,
+    target: null,
+    triggerEl: null,
+  };
+  setDeleteModalError("");
+
+  if (trigger && document.body.contains(trigger)) {
+    trigger.focus();
+  }
+}
+
+function openDeleteRequestModal(r, triggerEl) {
+  const planLabel = r.plan_type === "yearly" ? "Anual 365d" : "Mensual 30d";
+  const methodLabel = r.payment_method === "binance" ? "Binance Pay" : "Pago Móvil";
+  const reportedLabel =
+    r.payment_method === "pago_movil"
+      ? `Bs. ${fmtMoney(r.reported_amount)}`
+      : `${fmtMoney(r.reported_amount)} USDT`;
+
+  const note =
+    r.status === "approved"
+      ? "Nota: este pago ya fue aprobado. Borrarlo lo elimina del historial y de los ingresos; si también deseas borrar la suscripción de prueba, hazlo en «Usuarios Premium»."
+      : "";
+
+  openDeleteModal({
+    title: "Eliminar solicitud de pago",
+    description: "Se eliminará este registro de forma permanente de Supabase. Úsalo para limpiar pruebas o simulacros.",
+    rows: [
+      ["Correo", r.user_email || "—"],
+      ["Referencia", r.reference_raw || "—"],
+      ["Plan / Método", `${planLabel} · ${methodLabel}`],
+      ["Monto", `$${fmtMoney(r.amount_usd)} · Rep. ${reportedLabel}`],
+      ["Estado", fmtStatusLabel(r.status)],
+      ["Fecha", fmtDate(r.created_at)],
+    ],
+    note,
+    confirmLabel: "Eliminar solicitud",
+    triggerEl,
+    onConfirm: async (confirmWord) => {
+      await rpc("admin_delete_payment_request", {
+        p_request_id: r.id,
+        p_confirm: confirmWord,
+      });
+      closeDeleteModal({ force: true });
+      state.analyticsLoaded = false;
+      showAlert(`Registro eliminado (${r.user_email || "sin correo"} · Ref. ${r.reference_raw || "—"}).`, "ok");
+      showToast("Registro eliminado");
+      const tasks = [loadRequests({ silent: true })];
+      if (state.lastLookupEmail) {
+        tasks.push(lookupUser(state.lastLookupEmail, { keepAlert: true }));
+      }
+      await Promise.all(tasks);
+    },
+  });
+}
+
+function openDeleteEntitlementModal(item, triggerEl) {
+  const planText = item.plan_type === "yearly" ? "Anual (365d)" : "Mensual (30d)";
+  const srcText = item.source === "manual_admin" ? "Manual admin" : "Pago Web";
+  const statusText = item.is_active
+    ? `Activo (${item.days_left} ${Number(item.days_left) === 1 ? "día" : "días"})`
+    : "Vencido";
+
+  openDeleteModal({
+    title: "Eliminar suscripción web",
+    description: "Se eliminará este registro de suscripción de «Usuarios Premium». Úsalo para limpiar pruebas o simulacros.",
+    rows: [
+      ["Correo", item.user_email || "—"],
+      ["Plan / Origen", `${planText} · ${srcText}`],
+      ["Estado", statusText],
+      ["Vigente hasta", fmtDate(item.premium_until)],
+    ],
+    note: "Solo elimina el registro de suscripción web (revoca el acceso Premium web si estaba activo). No borra la cuenta del usuario ni su historial de solicitudes.",
+    confirmLabel: "Eliminar suscripción",
+    triggerEl,
+    onConfirm: async (confirmWord) => {
+      await rpc("admin_delete_user_entitlement", {
+        p_user_id: item.user_id,
+        p_confirm: confirmWord,
+      });
+      closeDeleteModal({ force: true });
+      showAlert(`Suscripción web eliminada para ${item.user_email || item.user_id}.`, "ok");
+      showToast("Suscripción eliminada");
+      const tasks = [loadEntitlements(), fetchGlobalStatsSafe()];
+      if (
+        state.lastLookupEmail &&
+        item.user_email &&
+        state.lastLookupEmail.trim().toLowerCase() === item.user_email.trim().toLowerCase()
+      ) {
+        tasks.push(lookupUser(state.lastLookupEmail, { keepAlert: true }));
+      }
+      await Promise.all(tasks);
+      renderKpis();
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -532,6 +719,11 @@ function renderRequestList() {
           ? "badge badge-alert"
           : "badge badge-amber";
     badges.appendChild(el("span", statusBadgeClass, fmtStatusLabel(r.status)));
+    badges.appendChild(
+      makeDeleteButton(`Eliminar solicitud de ${r.user_email || r.reference_raw || "este registro"}`, (btn) =>
+        openDeleteRequestModal(r, btn)
+      )
+    );
 
     head.appendChild(ident);
     head.appendChild(badges);
@@ -1013,6 +1205,11 @@ function renderLookupResult(data) {
             ? "badge badge-alert"
             : "badge badge-amber";
       right.appendChild(el("span", bCls, fmtStatusLabel(r.status)));
+      right.appendChild(
+        makeDeleteButton(`Eliminar solicitud ${r.reference_raw || ""}`.trim(), (btn) =>
+          openDeleteRequestModal({ ...r, user_email: data.email }, btn)
+        )
+      );
       row.appendChild(left);
       row.appendChild(right);
       reqList.appendChild(row);
@@ -1021,13 +1218,13 @@ function renderLookupResult(data) {
   }
 }
 
-async function lookupUser(email) {
+async function lookupUser(email, { keepAlert = false } = {}) {
   const clean = String(email || "").trim();
   if (!clean) return;
   state.lastLookupEmail = clean;
   const btn = $("lookup-btn");
   btn.disabled = true;
-  showAlert("");
+  if (!keepAlert) showAlert("");
   try {
     const data = await rpc("admin_lookup_user", { p_email: clean });
     $("users-sql-banner").hidden = true;
@@ -1090,6 +1287,11 @@ function renderEntitlements() {
       $("user-lookup-form").scrollIntoView({ behavior: "smooth", block: "center" });
     });
     right.appendChild(btnManage);
+    right.appendChild(
+      makeDeleteButton(`Eliminar suscripción de ${item.user_email || "este usuario"}`, (btn) =>
+        openDeleteEntitlementModal(item, btn)
+      )
+    );
 
     row.appendChild(main);
     row.appendChild(right);
@@ -1755,6 +1957,7 @@ $("admin-refresh").addEventListener("click", () => {
 });
 
 $("admin-logout").addEventListener("click", async () => {
+  closeDeleteModal({ force: true });
   await signOut();
   state.requests = [];
   state.filteredRequests = [];
@@ -1767,6 +1970,80 @@ $("admin-logout").addEventListener("click", async () => {
   setSignedInUI(false);
   showAlert("");
 });
+
+// Modal de confirmación de eliminación ("delete")
+const delModal = $("admin-delete-modal");
+const delInput = $("adm-del-input");
+const delConfirmBtn = $("adm-del-confirm");
+const delCancelBtn = $("adm-del-cancel");
+const delCloseBtn = $("adm-del-close");
+const delForm = $("adm-del-form");
+
+if (delModal && delInput && delConfirmBtn && delForm) {
+  delInput.addEventListener("input", () => {
+    const valid = delInput.value.trim().toLowerCase() === "delete";
+    delConfirmBtn.disabled = !valid || state.deleteModal.busy;
+    setDeleteModalError("");
+  });
+
+  delCancelBtn?.addEventListener("click", () => closeDeleteModal());
+  delCloseBtn?.addEventListener("click", () => closeDeleteModal());
+
+  delModal.addEventListener("click", (e) => {
+    if (e.target === delModal) closeDeleteModal();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.deleteModal.active) {
+      e.preventDefault();
+      closeDeleteModal();
+    }
+  });
+
+  delForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (state.deleteModal.busy || !state.deleteModal.target) return;
+
+    const word = delInput.value.trim().toLowerCase();
+    if (word !== "delete") {
+      setDeleteModalError('Escribe exactamente "delete" para confirmar.');
+      delInput.focus();
+      return;
+    }
+
+    const { onConfirm, confirmLabel } = state.deleteModal.target;
+    state.deleteModal.busy = true;
+    delInput.disabled = true;
+    delConfirmBtn.disabled = true;
+    delConfirmBtn.textContent = "Eliminando…";
+    if (delCancelBtn) delCancelBtn.disabled = true;
+    if (delCloseBtn) delCloseBtn.disabled = true;
+    setDeleteModalError("");
+
+    try {
+      await onConfirm(word);
+    } catch (err) {
+      state.deleteModal.busy = false;
+      delInput.disabled = false;
+      delConfirmBtn.textContent = confirmLabel || "Eliminar registro";
+      delConfirmBtn.disabled = delInput.value.trim().toLowerCase() !== "delete";
+      if (delCancelBtn) delCancelBtn.disabled = false;
+      if (delCloseBtn) delCloseBtn.disabled = false;
+
+      if (isAuthDeniedError(err)) {
+        closeDeleteModal({ force: true });
+        setSignedInUI(false);
+        showAlert(friendlyError(err));
+      } else if (isMissingRpcError(err)) {
+        setDeleteModalError(
+          "Falta ejecutar la migración backend/sql/026_admin_borrar_registros.sql en el SQL Editor de Supabase."
+        );
+      } else {
+        setDeleteModalError(friendlyError(err, "No pudimos eliminar el registro."));
+      }
+    }
+  });
+}
 
 // Arranque
 renderTrackingExclusionUI();
